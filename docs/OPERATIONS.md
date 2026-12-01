@@ -9,7 +9,7 @@ flowchart LR
     PR --> CQ[CodeQL<br/>JS · Python · Actions]
     PR --> Z[zizmor<br/>workflow audit]
     SC & LH & CQ --> M{main protected<br/>PR required}
-    M -->|merge| CF[Cloudflare Pages<br/>deploys site/]
+    M -->|relevant push| CF[Deploy Worker workflow<br/>functions + site/ assets]
     CF --> MON[Daily production monitor<br/>live headers · TLS · security.txt]
     MON -->|failure| I[(Monitor issue,<br/>auto-closes when healthy)]
 ```
@@ -18,6 +18,7 @@ flowchart LR
 
 | Workflow | Runs | Checks |
 |---|---|---|
+| [Deploy Worker](../.github/workflows/deploy-worker.yml) | relevant push/PR; manual | Compiles Pages Functions and dry-runs the Worker build. Deploys `nexus-website` only on `main` outside PR events, using the `cloudflare` environment. Routes and bindings are defined in `wrangler.jsonc`. |
 | [Site checks](../.github/workflows/site-checks.yml) | push, PR | `tools/check_site.py`: required security headers, strict `script-src`, `frame-ancestors 'none'`, HSTS ≥ 180 days, no executable inline scripts, every internal link and asset resolves, sitemap ↔ pages, `security.txt` fields and expiry ([RFC 9116](https://www.rfc-editor.org/rfc/rfc9116)). Then [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci) on key pages (accessibility and SEO ≥ 90 must pass). |
 | [Production monitor](../.github/workflows/monitor.yml) | daily | Same header checks against the live site, CSP drift vs. `site/_headers`, TLS certificate ≥ 21 days, live `security.txt` expiry. Opens one issue on failure and closes it when healthy. |
 | [CodeQL](../.github/workflows/codeql.yml) | push, PR, weekly | JavaScript, Python (`tools/`) and workflow analysis |
