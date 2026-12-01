@@ -6,6 +6,7 @@ Add a line here in the same PR as the change. Format: what changed for visitors 
 
 ## 2026-12-01
 
+- Fix: the six conversion pages (posture assessment, partners, CRA readiness, guided sample report, downtime calculator, ransomware drill) loaded `a11y-tools-2.js` and a removed CSS bundle, so `check_site.py` failed. They now load `a11y-tools-3.js` and the same CSS bundle as their sibling pages.
 - Accessibility tools: the floating button's icon is built with DOM calls instead of `innerHTML`, so the one HTML write on every page no longer needs a Trusted Types exception. The script is renamed to `a11y-tools-3.js` because `/js/*` is cached for a year. The button looks and behaves the same.
 - Headers: removed the Trusted Types report-only header and its `tt` reporting endpoint (added in #147). In four days it showed that Trusted Types can't be enforced without reworking HubSpot's tracking script (it writes `innerHTML` and builds an iframe with `srcdoc`) and about 15 `innerHTML` writes in the site's own scripts. Chrome also lists report-only violations as DevTools issues, which held PageSpeed Best Practices below 100.
 
