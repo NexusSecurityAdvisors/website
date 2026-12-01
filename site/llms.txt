@@ -16,6 +16,12 @@ Key facts:
 - [Custom and private AI](https://www.nexussecurityadvisors.com/ai-build): Secure custom AI chatbots, assistants and agents in a private cloud or on-premises.
 - [Government contracting](https://www.nexussecurityadvisors.com/government): CMMC and NIST SP 800-171 readiness, DFARS incident reporting, System Security Plans, and SDVOSB teaming for government contractors.
 - [Industries served](https://www.nexussecurityadvisors.com/industries): Financial services, healthcare, defense and aerospace suppliers, manufacturing and critical infrastructure, technology and SaaS, professional services, nonprofits, and startups.
+- [Security Posture Assessment](https://www.nexussecurityadvisors.com/cyber-readiness-assessment): Fixed-scope NIST CSF 2.0 posture assessment with a 5x5 risk-rated findings register, executive report (sample at https://www.nexussecurityadvisors.com/nexus-sample-posture-report.pdf) and 30/60/90-day roadmap; $5,500 for organizations under 50 staff, $9,500 for 50-200.
+- [Partner With Nexus](https://www.nexussecurityadvisors.com/partners): Referral, white-label and subcontracted cybersecurity advisory for MSPs and IT consulting firms, with client ownership and non-solicitation in writing.
+- [EU Cyber Resilience Act readiness](https://www.nexussecurityadvisors.com/cra-readiness): CRA applicability screening, product classification, Annex I gap analysis and reporting-clock readiness for U.S. manufacturers ahead of the December 11, 2027 deadline.
+- [Guided sample report](https://www.nexussecurityadvisors.com/sample-report): A five-step walkthrough of a complete sample posture-assessment report (fictional client).
+- [Downtime cost calculator](https://www.nexussecurityadvisors.com/downtime-calculator): Estimate outage cost from your own figures, computed in the browser.
+- [Ransomware decision drill](https://www.nexussecurityadvisors.com/cyber-drill): A free 90-second interactive exercise on first-hour incident decisions.
 - [Our approach and Risk Lab](https://www.nexussecurityadvisors.com/approach): Assess, prioritize on a 5x5 likelihood-by-impact scale, execute a 30/60/90-day plan, and prove progress.
 - [About Nexus and the founder](https://www.nexussecurityadvisors.com/about)
 - [Request a consultation](https://www.nexussecurityadvisors.com/get-started)

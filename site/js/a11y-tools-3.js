@@ -1,7 +1,7 @@
 /* Nexus accessibility tools: read-aloud (browser speech, no third party) and
    free page translation links (Google Translate web proxy). No data leaves the
    browser unless the visitor chooses a translation link. Versioned filename:
-   /js/* is cached for a year, so rename (a11y-tools-3.js) when changing it. */
+   /js/* is cached for a year, so rename (a11y-tools-4.js) when changing it. */
 (function () {
   'use strict';
   if (window.__nsaA11y) return; window.__nsaA11y = 1;
@@ -33,7 +33,17 @@
 
   var wrap = el('div', { 'class': 'nsa-a11y', 'id': 'nsa-a11y' });
   var btn = el('button', { type: 'button', 'class': 'nsa-a11y-btn', 'aria-expanded': 'false', 'aria-controls': 'nsa-a11y-panel' });
-  btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="4" r="2"/><path d="M4 8.5l8 1.5 8-1.5.4 1.9-5.4 1.1V14l2 7-1.9.6L12 16l-3.1 5.6L7 21l2-7v-2.5L3.6 10.4z"/></svg><span>Accessibility &amp; language</span>';
+  // Built with DOM calls, not innerHTML, so the button needs no Trusted Types policy.
+  function svg(tag, attrs) {
+    var e = d.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (var k in attrs) if (Object.prototype.hasOwnProperty.call(attrs, k)) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+  var icon = svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' });
+  icon.appendChild(svg('circle', { cx: '12', cy: '4', r: '2' }));
+  icon.appendChild(svg('path', { d: 'M4 8.5l8 1.5 8-1.5.4 1.9-5.4 1.1V14l2 7-1.9.6L12 16l-3.1 5.6L7 21l2-7v-2.5L3.6 10.4z' }));
+  btn.appendChild(icon);
+  btn.appendChild(el('span', {}, 'Accessibility & language'));
   var panel = el('div', { 'class': 'nsa-a11y-panel', id: 'nsa-a11y-panel', role: 'region', 'aria-label': 'Accessibility and language tools', hidden: '' });
 
   // ---- read aloud
