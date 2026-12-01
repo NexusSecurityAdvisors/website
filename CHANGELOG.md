@@ -4,6 +4,10 @@ Production changes to www.nexussecurityadvisors.com, newest first. Every merge t
 
 Add a line here in the same PR as the change. Format: what changed for visitors or operators, then the PR number.
 
+## 2026-12-01
+
+- Headers: removed the Trusted Types report-only header and its `tt` reporting endpoint (added in #147). In four days it showed that Trusted Types can't be enforced without reworking HubSpot's tracking script (it writes `innerHTML` and builds an iframe with `srcdoc`) and about 15 `innerHTML` writes in the site's own scripts. Chrome also lists report-only violations as DevTools issues, which held PageSpeed Best Practices below 100.
+
 ## 2026-11-25
 
 - Tooling: `check_site.py` fails when `site/_headers` has more than 90 header rules (Cloudflare Pages caps a `_headers` file at 100), so the per-page CSP rules cannot hit the cap silently.
