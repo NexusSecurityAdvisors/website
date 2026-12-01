@@ -14,6 +14,10 @@ Add a line here in the same PR as the change. Format: what changed for visitors 
 
 - Operations: replace obsolete Pages production deployment, preview, binding and rollback instructions with the configured Worker workflow; preserve the Pages fallback pending infra #20 cleanup.
 
+## 2026-12-01
+
+- Home page: new "Why we exist" section stating the Nexus mission, vision and what we do, with links to the free readiness check, checklists and guides ([#171](https://github.com/NexusSecurityAdvisors/website/pull/171))
+
 ## 2026-11-25
 
 - Tooling: `check_site.py` fails when `site/_headers` has more than 90 header rules (Cloudflare Pages caps a `_headers` file at 100), so the per-page CSP rules cannot hit the cap silently.
