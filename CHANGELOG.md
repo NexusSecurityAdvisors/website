@@ -6,6 +6,7 @@ Add a line here in the same PR as the change. Format: what changed for visitors 
 
 ## 2026-12-01
 
+- Fixed: the downtime calculator, ransomware drill and sample report pages linked a stylesheet bundle (`b-749f5b5bf0.css`) that was never committed in #157, so they loaded without their interactive styles. The bundle is restored byte for byte (`interactive-1.css` + `b-18b8593ee9.css`, which reproduces the hash). The six new pages from #157 also now load `a11y-tools-3.js` (renamed in #156) instead of the deleted `-2` file.
 - Accessibility tools: the floating button's icon is built with DOM calls instead of `innerHTML`, so the one HTML write on every page no longer needs a Trusted Types exception. The script is renamed to `a11y-tools-3.js` because `/js/*` is cached for a year. The button looks and behaves the same.
 - Headers: removed the Trusted Types report-only header and its `tt` reporting endpoint (added in #147). In four days it showed that Trusted Types can't be enforced without reworking HubSpot's tracking script (it writes `innerHTML` and builds an iframe with `srcdoc`) and about 15 `innerHTML` writes in the site's own scripts. Chrome also lists report-only violations as DevTools issues, which held PageSpeed Best Practices below 100.
 
