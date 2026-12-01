@@ -1,6 +1,6 @@
 # Release runbook: www.nexussecurityadvisors.com
 
-The site deploys on Cloudflare Pages (project `nexussecurityadvisors`). **Every merge to `main` goes live within about a minute.** There is no separate release step, so the pull request is the release gate.
+The site deploys to Cloudflare Worker `nexus-website` through [Deploy Worker](../.github/workflows/deploy-worker.yml). Relevant pushes to `main` trigger validation and deployment; the pull request is the release gate. Documentation-only changes do not trigger deployment. A manual workflow dispatch on `main` can deploy when needed. Verify the workflow result rather than assuming a merge is live.
 
 ## 1. Before you open the PR
 
@@ -12,7 +12,7 @@ The site deploys on Cloudflare Pages (project `nexussecurityadvisors`). **Every 
 ## 2. The PR
 
 - CI must be green: headers, CSP, links and sitemap (`check_site.py`), Lighthouse, and CodeQL. A CodeQL "neutral / configuration not found" result on a new branch isn't a failure.
-- **Preview.** Cloudflare builds a preview for every branch at `<branch>.nexussecurityadvisors.pages.dev`. Previews sit behind Cloudflare Access: open the preview link itself (not the `cloudflareaccess.com` login page) and sign in with the Cloudflare account email to get a one-time code.
+- **Preview.** The Worker workflow builds and dry-runs pull requests; it does not deploy branch previews. `workers_dev` and `preview_urls` are disabled. The configured staging hostname uses the same Worker as production, so it is not an isolated PR preview. Use a local preview for page review; any separate staging deployment needs an explicitly isolated configuration. Retained Pages previews do not verify the production Worker routes or bindings.
 - **Infrastructure prerequisites go in the PR description, under "Before merging".** Anything outside the repo has to happen *before* merge. That includes WAF custom-rule exceptions for new `POST` paths, new Pages secrets or bindings, and DNS. Example: a new `POST` endpoint needs its path added to the "Static site: allow only GET/HEAD/OPTIONS" rule, or the WAF blocks it in production.
 
 ## 3. Merge
@@ -27,7 +27,7 @@ The site deploys on Cloudflare Pages (project `nexussecurityadvisors`). **Every 
 
 ## 4. Verify (within 10 minutes of merge)
 
-1. **Deployment.** In Cloudflare, go to Workers & Pages → nexussecurityadvisors → Deployments. The newest production deployment should show the merge commit with the status Success.
+1. **Deployment.** Confirm the GitHub Actions **Deploy Worker** run for the merge commit succeeded, including its deploy job. In Cloudflare, inspect Workers & Pages → **nexus-website** → Deployments. The retained `nexussecurityadvisors` Pages project's status does not establish that production updated.
 2. **Smoke check.** Load the changed pages on www.nexussecurityadvisors.com, on both a desktop and a phone-width window.
 3. **Headers.** Run `python3 tools/check_site.py --live` to check the production headers and security.txt, or wait for the daily production monitor.
 4. **If the change touched forms or `functions/`,** submit one real test through the form. Confirm the lead appears in Zoho CRM with the right Lead Source, then mark it as a test there.
@@ -35,9 +35,10 @@ The site deploys on Cloudflare Pages (project `nexussecurityadvisors`). **Every 
 
 ## 5. Roll back
 
-- **Fastest (no code):** in Cloudflare, open Deployments, pick the last good production deployment, then choose ⋯ → **Rollback to this deployment**. It's live immediately.
+- **Worker rollback:** in Cloudflare, inspect `nexus-website` deployment history and roll back to the last known-good Worker version. Verify the affected pages and APIs immediately. A rollback of the old Pages project does not roll back the Worker serving production.
 - **Then fix forward:** open a `git revert` PR for the bad merge, so `main` matches what's live. A rollback in the dashboard doesn't change `main`, and the next merge would redeploy the bad code.
 - If the problem is a WAF or secret change rather than code, revert that setting in Cloudflare. Rolling back the deployment won't help.
+- Returning traffic to Pages is a separate infrastructure rollback involving routes, DNS and custom domains; follow infra #20. Keep that fallback until its validation and retention criteria are met.
 
 ## 6. After the release
 

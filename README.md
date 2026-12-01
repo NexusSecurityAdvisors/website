@@ -1,6 +1,6 @@
 # nexussecurityadvisors.com
 
-Static site for Nexus Security Advisors, deployed on **Cloudflare Pages**.
+Static site for Nexus Security Advisors, deployed on **Cloudflare Workers with static assets** (`nexus-website`). GitHub Actions builds the existing Pages Functions into the Worker; `wrangler.jsonc` defines its assets, bindings and routes.
 
 - `site/` – the deployed website (Cloudflare Pages build output directory). Pretty URLs: `/services` serves `services.html`.
 - `site/_headers` – security headers (CSP, HSTS, frame, referrer, permissions policies).
@@ -10,7 +10,7 @@ Static site for Nexus Security Advisors, deployed on **Cloudflare Pages**.
 - `zoho-export/` – original page snippets and assets exported from Zoho Sites (Oct 2026), kept for reference.
 - `.python-version` – Python used for the `tools/` scripts (3.14, the same version as the org's other repos).
 
-Every push to `main` deploys automatically. No build step is required on Cloudflare: framework preset **None**, build command empty, output directory `site`.
+The [Deploy Worker workflow](.github/workflows/deploy-worker.yml) validates relevant pull requests and deploys relevant pushes to `main`. Its path filters cover `site/`, `functions/`, `wrangler.jsonc` and the workflow itself; documentation-only changes do not deploy. A manual workflow dispatch can also deploy `main`. The workflow compiles `functions/` and uploads the committed `site/` assets. The retained Pages project is a migration fallback, not the production release gate; see [the release runbook](docs/RELEASE.md).
 
 ## Local preview and rebuild
 
@@ -38,9 +38,9 @@ Security contact: see `/.well-known/security.txt` or https://www.nexussecurityad
 
 The Anthropic API key exists only as a Cloudflare secret. The browser never sees it. Without a key, the tool still works with the built-in report.
 
-### Cloudflare setup (Pages project > Settings)
-1. **Bindings > KV namespace**: create a namespace `nexus-readiness-rl`, then bind it as `RL` (Production and Preview).
-2. **Variables and Secrets**: add `ANTHROPIC_API_KEY` as an encrypted secret (a key from the `website-leadgen` workspace in Claude Console) and `TURNSTILE_SECRET` as an encrypted secret from the existing Turnstile widget. Optional: `AI_DAILY_CAP` (default 150) and `TURNSTILE_HOSTNAMES` (comma-separated hostnames for this deployment; defaults to `www.nexussecurityadvisors.com,nexussecurityadvisors.com`). Keep production hostnames exact and never include `localhost` or `127.0.0.1` in a production value.
+### Cloudflare setup (Worker `nexus-website`)
+1. **Bindings**: `wrangler.jsonc` binds the existing rate-limit KV namespace as `RL`. Review that configuration before deploying; do not create a replacement namespace as a routine setup step.
+2. **Variables and Secrets**: the Worker needs `TURNSTILE_SECRET`. `ANTHROPIC_API_KEY` is optional for AI-generated reports. Store secret values on the Worker, never in Git; retained Pages settings do not configure the Worker. Non-secret variables belong in `wrangler.jsonc`, including optional `AI_DAILY_CAP` (default 150) and exact `TURNSTILE_HOSTNAMES`. Keep production hostnames exact and never include `localhost` or `127.0.0.1` in a production value. The staging hostname currently in the configuration is tracked for cleanup in infra #20.
 3. **Edge rules (WAF, rate limiting, URL normalization)**: the custom WAF rules must let `POST` through to `www` on `/api/readiness`, `/api/intake`, `/csp-report` and the analytics relay under `/r7/`, or submissions get Cloudflare's "Sorry, you have been blocked" page and analytics stops. The exact rules and settings are documented in the private `NexusSecurityAdvisors/infra` repo, where a daily drift check compares the live zone with a reviewed baseline. Change them there, not here.
 4. Optional: in Zoho CRM, add "Readiness Check" to the Lead Source picklist so leads are tagged cleanly.
 
