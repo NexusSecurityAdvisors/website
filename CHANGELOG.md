@@ -4,6 +4,10 @@ Production changes to www.nexussecurityadvisors.com, newest first. Every merge t
 
 Add a line here in the same PR as the change. Format: what changed for visitors or operators, then the PR number.
 
+## 2026-11-30
+
+- Operations: replace obsolete Pages production deployment, preview, binding and rollback instructions with the configured Worker workflow; preserve the Pages fallback pending infra #20 cleanup.
+
 ## 2026-11-25
 
 - Tooling: `check_site.py` fails when `site/_headers` has more than 90 header rules (Cloudflare Pages caps a `_headers` file at 100), so the per-page CSP rules cannot hit the cap silently.
