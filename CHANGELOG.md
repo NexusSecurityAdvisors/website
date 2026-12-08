@@ -4,6 +4,10 @@ Production changes to www.nexussecurityadvisors.com, newest first. Every merge t
 
 Add a line here in the same PR as the change. Format: what changed for visitors or operators, then the PR number.
 
+## 2026-12-07
+
+- Consultation intake rejects request bodies over 48 KiB while reading them, before calling Turnstile or Zoho.
+
 ## 2026-12-01
 
 - Fixed: the ransomware drill, downtime calculator and sample report pages load their interactive styles again (`ia-*`: steps, choices, feedback, `.ia-hide`). #159 pointed them at the shared site bundle, which doesn't include `interactive-1.css`. They now use `b-749f5b5bf0.css` (`interactive-1.css` + `b-18b8593ee9.css`), the bundle #157 meant to ship, rebuilt byte for byte from its content hash.
@@ -38,10 +42,6 @@ Add a line here in the same PR as the change. Format: what changed for visitors 
 - Performance: `analytics.js` and `readiness-check.js` are cached for a year like the other scripts instead of revalidating on every page view. They keep their names; script tags carry `?v=<content hash>`, stamped by the new `tools/stamp_assets.py` and enforced by `tools/check_site.py`.
 - Performance: PostHog and HubSpot now start after the page has loaded and the main thread is idle (3 s cap), so their scripts no longer compete with first paint (PageSpeed: unused, duplicated and legacy JavaScript, forced reflow). Page events queued before then are still sent. `tools/analytics.js` re-synced with the live file (it had drifted before #111).
 - CSP: removed `style-src-attr 'unsafe-inline'` (back to `style-src 'self'` only). It was added in #118 for HubSpot's consent banner, which is now disabled: Europe gets cookieless analytics without HubSpot (#111), so no banner is shown anywhere.
-## 2026-12-07
-
-- Consultation intake rejects request bodies over 48 KiB while reading them, before calling Turnstile or Zoho.
-
 - Privacy (infra#37): no cookie banner. Visitors in Europe (EU/EEA, UK, Switzerland, by browser time zone) get PostHog in cookieless mode, no HubSpot tracking code and no lead-source attribution storage; HubSpot/PostHog cookies left from earlier visits are cleared. Everyone else is unchanged. Footer "Cookie settings" (which reopened a banner that never existed) is now "Privacy choices", linking a new /trust#privacy-choices section with a button to turn analytics off in this browser; Global Privacy Control is honored. Trust page privacy notice updated to match.
 - CSP: allow inline style attributes only (`style-src-attr 'unsafe-inline'`, enforced and Report-Only) so HubSpot's consent banner renders; it was blocked by #88's `style-src 'self'`. `<style>` elements and scripts stay strict, and site pages still may not use `style=` (check_site enforces it)
 - PageSpeed: scroll-reveal sections no longer start at 55% opacity (Lighthouse measured them mid-fade as low contrast; the slide-in stays), the logo ships as content-hashed responsive WebP (200/300/360/440w, cached for a year), PostHog SDK files are cached longer by the `/r7` relay, and `upgrade-insecure-requests` is dropped from the report-only CSP (browsers ignore it there and log a console error).
