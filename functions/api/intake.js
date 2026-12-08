@@ -8,7 +8,7 @@
  * The browser builds the same Zoho field map it always has (see site/js/getstarted-*.js);
  * this function only forwards allowlisted fields and adds the Zoho form tokens itself.
  *
- * Secrets / bindings (Cloudflare Pages > Settings), shared with /api/readiness:
+ * Secrets / bindings (Cloudflare Worker nexus-website > Settings), shared with /api/readiness:
  *   TURNSTILE_SECRET    secret for the existing Turnstile widget (required).
  *   RL                  KV namespace for rate limits (fails open if missing).
  *   ZOHO_XNQ, ZOHO_XMI  optional overrides for the Web-to-Lead form tokens.
@@ -53,10 +53,14 @@ export async function onRequestPost(context) {
   const self = new URL(request.url).origin;
   if (origin !== self && !allowed.includes(origin)) return json({ error: "forbidden" }, 403);
   if (!(request.headers.get("content-type") || "").includes("application/json")) return json({ error: "bad_request" }, 415);
-  const raw = await request.text();
-  if (raw.length > MAX_BODY) return json({ error: "too_large" }, 413);
   let body;
-  try { body = JSON.parse(raw); } catch { return json({ error: "bad_request" }, 400); }
+  try {
+    const raw = await readIntakeBody(request);
+    if (raw === null) return json({ error: "too_large" }, 413);
+    body = JSON.parse(raw);
+  } catch {
+    return json({ error: "bad_request" }, 400);
+  }
 
   // ---- 2. allowlist + validate
   const src = body && typeof body.fields === "object" && body.fields ? body.fields : {};
@@ -137,6 +141,29 @@ export async function onRequestPost(context) {
   // mail outage never fails or slows a real submission. No-op until ZEPTO_TOKEN is set.
   context.waitUntil(sendAck(env, fields.Email).catch((e) => console.log("ack_error", String(e && e.message))));
   return json({ ok: true });
+}
+
+// Measure bytes as they arrive so the limit also applies without Content-Length.
+async function readIntakeBody(request) {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const buffer = new Uint8Array(MAX_BODY);
+  let bytesRead = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return new TextDecoder().decode(buffer.subarray(0, bytesRead));
+      if (value.byteLength > MAX_BODY - bytesRead) {
+        // Return the response without waiting for the underlying stream to finish cancelling.
+        void reader.cancel().catch(() => {});
+        return null;
+      }
+      buffer.set(value, bytesRead);
+      bytesRead += value.byteLength;
+    }
+  } finally {
+    reader.releaseLock();
+  }
 }
 
 // Fixed text only. No visitor input (name, company, message) is echoed, so the form can't be used

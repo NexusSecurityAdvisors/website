@@ -4,6 +4,10 @@ Production changes to www.nexussecurityadvisors.com, newest first. Every merge t
 
 Add a line here in the same PR as the change. Format: what changed for visitors or operators, then the PR number.
 
+## 2026-12-07
+
+- Consultation intake rejects request bodies over 48 KiB while reading them, before calling Turnstile or Zoho.
+
 ## 2026-12-01
 
 - Fixed: the ransomware drill, downtime calculator and sample report pages load their interactive styles again (`ia-*`: steps, choices, feedback, `.ia-hide`). #159 pointed them at the shared site bundle, which doesn't include `interactive-1.css`. They now use `b-749f5b5bf0.css` (`interactive-1.css` + `b-18b8593ee9.css`), the bundle #157 meant to ship, rebuilt byte for byte from its content hash.
