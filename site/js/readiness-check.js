@@ -1,23 +1,27 @@
 (function () {
   var root = document.getElementById('rc'); if (!root) return;
   var t0 = Date.now(), BANK = null, track = null;
+  var bankState = 'loading';
+  function event(name, props) { try { (window.__nsaq = window.__nsaq || []).push([name, props || {}]); } catch (e) {} }
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var steps = [$('rc-s0'), $('rc-s1'), $('rc-s2'), $('rc-s3')], err = $('rc-err');
   function show(n) { steps.forEach(function (s, i) { s.hidden = i !== n; }); if (n === 2) rcTsMount(); err.textContent = ''; var y = root.getBoundingClientRect().top + window.pageYOffset - 90; if (window.pageYOffset > y) window.scrollTo(0, y); }
 
-  fetch('/readiness-bank.json', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (b) {
+  fetch('/readiness-bank.json', { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('bank_http'); return r.json(); }).then(function (b) {
     BANK = b; var html = '';
     Object.keys(b.tracks).forEach(function (k) {
       var t = b.tracks[k];
       html += '<label class="opt rc-track"><input type="radio" name="track" value="' + esc(k) + '"> <span><b>' + esc(t.title) + '</b><br><small>' + esc(t.blurb) + '</small></span></label>';
     });
     $('rc-tracks').innerHTML = html;
-  }).catch(function () { $('rc-tracks').innerHTML = '<p>Sorry, the check could not load. Please refresh the page.</p>'; });
+    bankState = 'ready'; event('readiness_check_loaded');
+  }).catch(function () { BANK = null; bankState = 'failed'; event('readiness_check_load_failed'); $('rc-tracks').innerHTML = '<p>Sorry, the check could not load. Please refresh the page.</p>'; });
 
   $('rc-start').addEventListener('click', function () {
+    if (bankState !== 'ready') { err.textContent = bankState === 'failed' ? 'The check could not load. Please refresh the page.' : 'The check is still loading. Please try again in a moment.'; event('readiness_check_blocked', { reason: bankState === 'failed' ? 'bank_failed' : 'bank_loading' }); return; }
     var sel = root.querySelector('input[name=track]:checked');
-    if (!sel) { err.textContent = 'Please choose a checklist to continue.'; return; }
+    if (!sel) { err.textContent = 'Please choose a checklist to continue.'; event('readiness_check_blocked', { reason: 'track_required' }); return; }
     track = sel.value; var t = BANK.tracks[track], html = '';
     $('rc-qtitle').textContent = t.title;
     t.questions.forEach(function (q, i) {

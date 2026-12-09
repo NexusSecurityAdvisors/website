@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-08
+
+- Readiness check: distinguish loading, failed question-bank loads and missing checklist selection in privacy-safe analytics; add regression checks for the started/answered funnel and document post-deployment verification (#169).
+
 Production changes to www.nexussecurityadvisors.com, newest first. Every merge to `main` deploys automatically (see [docs/RELEASE.md](docs/RELEASE.md)).
 
 Add a line here in the same PR as the change. Format: what changed for visitors or operators, then the PR number.

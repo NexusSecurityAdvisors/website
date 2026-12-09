@@ -29,6 +29,8 @@ jobs:
         with:
           python-version-file: .python-version
       - run: python tools/check_site.py
+      - name: Readiness funnel regression checks
+        run: node --test tools/tests/readiness-funnel.test.cjs
 
   lighthouse:
     name: Lighthouse
