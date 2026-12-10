@@ -6,6 +6,7 @@
 
 ## 2026-12-09
 
+- Accessibility and copy audit: header and landmark structure fixed on every page (axe WCAG 2.2 AA scan now reports no violations across 70 pages), Instagram icon labelled, table regions named, CMMC answers reworded to a defensible self-assessment now and certification-ready later, and Forbes and Fast Company counts aligned to 60+ and 14 (#179).
 - Document outreach campaign links, existing Zoho field mappings, missing `utm_content` support, and the end-to-end verification checklist (#170).
 
 ## 2026-12-08
