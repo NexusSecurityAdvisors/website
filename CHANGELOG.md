@@ -2,7 +2,7 @@
 
 ## 2026-12-10
 
-- Get started: four new buyer FAQ answers (audits and attestation, frameworks, assessment data handling, working with MSPs and audit firms) drawn from the published services and policies pages, and the pricing answer now names the fixed-fee assessments. Public copy no longer implies existing clients on /get-started, /ai-consulting and /regulatory-watch (#160, #161, #162, #166).
+- Get started: four new buyer FAQ answers (audits and attestation, frameworks, assessment data handling, working with MSPs and audit firms) consistent with the published services and policies pages (the audit answer distinguishes CMMC self-assessments from C3PAO certification assessments per 32 CFR 170), and the pricing answer now names the fixed-fee assessments. Public copy no longer implies existing clients on /get-started, /ai-consulting and /regulatory-watch (#160, #161, #162, #166).
 
 ## 2026-12-09
 
