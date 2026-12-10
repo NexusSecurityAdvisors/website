@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-10
+
+- Get started: four new buyer FAQ answers (audits and attestation, frameworks, assessment data handling, working with MSPs and audit firms) consistent with the published services and policies pages (the audit answer distinguishes CMMC self-assessments from C3PAO certification assessments per 32 CFR 170), and the pricing answer now names the fixed-fee assessments. Public copy no longer implies existing clients on /get-started, /ai-consulting and /regulatory-watch (#160, #161, #162, #166).
+
 ## 2026-12-09
 
 - Accessibility and copy audit: header and landmark structure fixed on every page (axe WCAG 2.2 AA scan now reports no violations across 70 pages), Instagram icon labelled, table regions named, CMMC answers reworded to a defensible self-assessment now and certification-ready later, and Forbes and Fast Company counts aligned to 60+ and 14 (#179).
