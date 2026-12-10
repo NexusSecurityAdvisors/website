@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-10
+
+- Get started: four new buyer FAQ answers (audits and attestation, frameworks, assessment data handling, working with MSPs and audit firms) drawn from the published services and policies pages, and the pricing answer now names the fixed-fee assessments. Public copy no longer implies existing clients on /get-started, /ai-consulting and /regulatory-watch (#160, #161, #162, #166).
+
 ## 2026-12-09
 
 - Document outreach campaign links, existing Zoho field mappings, missing `utm_content` support, and the end-to-end verification checklist (#170).
