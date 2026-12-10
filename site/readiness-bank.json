@@ -16,7 +16,7 @@
         { "id": "c2", "q": "Do you have a current System Security Plan (SSP) that describes how each NIST SP 800-171 requirement is met?", "fix": "Write or refresh your SSP so every requirement has an owner and a description of how it is met." },
         { "id": "c3", "q": "Do you have a Plan of Action & Milestones (POA&M) for requirements that are not fully met yet?", "fix": "Create a POA&M with owners and dates for every gap." },
         { "id": "c4", "q": "Is multi-factor authentication required for all remote access and all privileged accounts?", "fix": "Turn on MFA for remote access, email, and every admin account." },
-        { "id": "c5", "q": "Have you calculated and submitted your NIST SP 800-171 score to SPRS within the last year?", "fix": "Run an honest self-assessment and post your SPRS score." },
+        { "id": "c5", "q": "Have you calculated and submitted your NIST SP 800-171 score to SPRS within the last year?", "fix": "Run an honest self-assessment, post your SPRS score, and keep the evidence behind every point." },
         { "id": "c6", "q": "Do you use FIPS-validated encryption for CUI at rest and in transit (or a compliant cloud such as a GCC High-type environment)?", "fix": "Confirm FIPS-validated encryption and an appropriate cloud enclave for CUI." },
         { "id": "c7", "q": "Are security logs collected centrally and reviewed regularly?", "fix": "Centralize audit logs and set a regular review routine." },
         { "id": "c8", "q": "Do you have a tested incident response plan that covers the 72-hour DoD reporting requirement?", "fix": "Document and tabletop-test an incident response plan that includes DoD reporting." }
