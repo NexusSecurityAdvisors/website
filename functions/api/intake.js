@@ -100,10 +100,10 @@ export async function onRequestPost(context) {
   }
 
   // ---- 3. anti-bot: honeypot + minimum fill time. Pretend success so bots learn nothing.
-  // Turnstile (3b) is the real gate; the timer only catches instant scripted posts. Keep it low:
-  // a prospect who autofills a short form can finish in a few seconds, and a false positive here
-  // silently drops a real lead. Logged so any drops are visible.
-  const MIN_FILL_MS = 3000;
+  // Turnstile (3b) is the real gate; the timer catches scripted posts. 8s matches the documented
+  // control (README). Accepted trade-off (decision D5, Dec 10 2026): an autofill user submitting
+  // in under 8s is silently dropped - drops are logged as intake_silent_drop, so watch that count.
+  const MIN_FILL_MS = 8000;
   if (body.hp || !(Number(body.elapsed) > MIN_FILL_MS)) {
     console.log("intake_silent_drop", body.hp ? "honeypot" : `fast_${Math.round(Number(body.elapsed) || 0)}ms`);
     return json({ ok: true });
