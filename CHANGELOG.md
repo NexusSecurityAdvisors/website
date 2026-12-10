@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-09
+
+- Document outreach campaign links, existing Zoho field mappings, missing `utm_content` support, and the end-to-end verification checklist (#170).
+
 ## 2026-12-08
 
 - Readiness check: distinguish loading, failed question-bank loads and missing checklist selection in privacy-safe analytics; add regression checks for the started/answered funnel and document post-deployment verification (#169).
