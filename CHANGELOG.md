@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11
+
+- About, home and publications pages: Forbes count updated from 60+ to 63 (77 with Fast Company), to match the publications summary and DanSorensen.info. *The AI Mindset* credited as "contributing co-author", and the founder title on the About page reads "Fractional vCISO & AI Governance".
+
 ## 2026-12-09
 
 - Accessibility and copy audit: header and landmark structure fixed on every page (axe WCAG 2.2 AA scan now reports no violations across 70 pages), Instagram icon labelled, table regions named, CMMC answers reworded to a defensible self-assessment now and certification-ready later, and Forbes and Fast Company counts aligned to 60+ and 14 (#179).
