@@ -45,20 +45,22 @@
 
   $('rc-send').addEventListener('click', function () {
     var c = { name: $('rc-name').value.trim(), email: $('rc-email').value.trim(), company: $('rc-company').value.trim(), role: $('rc-role').value.trim(), size: $('rc-size').value, industry: $('rc-ind').value };
-    if (!c.name || !c.company || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c.email)) { err.textContent = 'Please enter your name, a valid work email, and company.'; return; }
-    if (!$('rc-consent').checked) { err.textContent = 'Please check the consent box to see your results.'; return; }
+    if (!c.name || !c.company || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c.email)) { err.textContent = 'Please enter your name, a valid work email, and company.'; event('readiness_check_submit_blocked', { track: track, reason: 'contact_invalid' }); return; }
+    if (!$('rc-consent').checked) { err.textContent = 'Please check the consent box to see your results.'; event('readiness_check_submit_blocked', { track: track, reason: 'consent_missing' }); return; }
     var token = rcTsToken();
-    if (!token) { err.textContent = 'Please complete the security check to see your results.'; return; }
+    if (!token) { err.textContent = 'Please complete the security check to see your results.'; event('readiness_check_submit_blocked', { track: track, reason: 'turnstile_pending' }); return; }
     var answers = {}; BANK.tracks[track].questions.forEach(function (q) { answers[q.id] = root.querySelector('input[name="' + q.id + '"]:checked').value; });
     var btn = this; btn.disabled = true; btn.textContent = 'Building your report…'; err.textContent = '';
+    event('readiness_check_submitted', { track: track });
     fetch('/api/readiness', {
       method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ track: track, answers: answers, contact: c, consent: true, hp: $('rc-hp').value, elapsed: Date.now() - t0, 'cf-turnstile-response': token })
-    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); }).then(function (x) { rcTsReset();
+    // A non-JSON reply (for example an edge block page) is an HTTP failure, not a network error.
+    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, status: r.status, d: d || {} }; }, function () { return { ok: false, status: r.status, d: {} }; }); }).then(function (x) { rcTsReset();
       btn.disabled = false; btn.textContent = 'See my results →';
-      if (!x.ok) { err.textContent = x.d.message || 'Something went wrong. Please try again, or email info@nexussecurityadvisors.com.'; return; }
+      if (!x.ok) { err.textContent = x.d.message || 'Something went wrong. Please try again, or email info@nexussecurityadvisors.com.'; event('readiness_check_submit_failed', { track: track, reason: 'http', status: x.status }); return; }
       render(x.d, c);
-    }).catch(function () { rcTsReset(); btn.disabled = false; btn.textContent = 'See my results →'; err.textContent = 'Network error. Please try again.'; });
+    }).catch(function () { rcTsReset(); btn.disabled = false; btn.textContent = 'See my results →'; err.textContent = 'Network error. Please try again.'; event('readiness_check_submit_failed', { track: track, reason: 'network' }); });
   });
 
   function render(d, c) {
