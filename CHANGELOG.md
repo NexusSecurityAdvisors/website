@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-15
+
+- Government page: the SDVOSB statement now names the certifying program (SBA VetCert) and links to SBA's public VetCert search so primes and agencies can confirm status.
+
+## 2026-12-11
+
+- About, home and publications pages: Forbes count updated from 60+ to 63 (77 with Fast Company), to match the publications summary and DanSorensen.info. *The AI Mindset* credited as "contributing co-author", and the founder title on the About page reads "Fractional vCISO & AI Governance".
+
 ## 2026-12-10
 
 - Get started: four new buyer FAQ answers (audits and attestation, frameworks, assessment data handling, working with MSPs and audit firms) consistent with the published services and policies pages (the audit answer distinguishes CMMC self-assessments from C3PAO certification assessments per 32 CFR 170), and the pricing answer now names the fixed-fee assessments. Public copy no longer implies existing clients on /get-started, /ai-consulting and /regulatory-watch (#160, #161, #162, #166).
