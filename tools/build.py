@@ -246,7 +246,7 @@ sub("/approach", "Our Approach &amp; Risk Lab: How We Reduce Cyber Risk | Nexus"
     [S["approach"], S["lab"]])
 sub("/regulatory-watch", "Regulatory Watch: CMMC, HIPAA, PCI DSS, EU CRA Status | Nexus",
     "Plain-English status on the cybersecurity regulations SMBs ask about most: EU Cyber Resilience Act, CMMC 2.0, HIPAA Security Rule, PCI DSS v4.0.1, and NIST RMF.",
-    rhero("Regulatory watch:", "where the rules stand right now.", "Key dates, what to do next, and links to the official sources for the regulations our clients ask about most."),
+    rhero("Regulatory watch:", "where the rules stand right now.", "Key dates, what to do next, and links to the official sources for the regulations small and mid-sized organizations ask about most."),
     [S["regs"]])
 sub("/about", "About Nexus Security Advisors &amp; Founder Dan Sorensen",
     "Nexus Security Advisors is a veteran-owned cybersecurity leadership firm founded by Dan Sorensen, fractional vCISO, AI governance advisor, and U.S. Air Force veteran.",
