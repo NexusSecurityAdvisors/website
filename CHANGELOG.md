@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-15
+
+- Government page: the SDVOSB statement now names the certifying program (SBA VetCert) and links to SBA's public VetCert search so primes and agencies can confirm status.
+
 ## 2026-12-11
 
 - About, home and publications pages: Forbes count updated from 60+ to 63 (77 with Fast Company), to match the publications summary and DanSorensen.info. *The AI Mindset* credited as "contributing co-author", and the founder title on the About page reads "Fractional vCISO & AI Governance".
