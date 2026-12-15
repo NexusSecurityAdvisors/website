@@ -2,6 +2,7 @@
 
 ## 2026-12-15
 
+- Partners page: "commission-free" now reads "no vendor commissions", and the cost answer says the referral fee is one Nexus pays the partner and is disclosed to the client in writing, matching the conflict-of-interest policy.
 - Readiness Check: the contact step now reports why a submit stopped. New analytics events `readiness_check_submit_blocked` (contact invalid, consent missing, security check pending), `readiness_check_submitted` and `readiness_check_submit_failed` (HTTP status or network). They carry only the track, a reason and a status, never answers or contact details. A non-JSON reply from `/api/readiness`, such as an edge block page, now shows the "Something went wrong… email us" message instead of "Network error". Tests cover each path; `docs/READINESS-FUNNEL.md` explains how to read them.
 - Government page: the SDVOSB statement now names the certifying program (SBA VetCert) and links to SBA's public VetCert search so primes and agencies can confirm status.
 
