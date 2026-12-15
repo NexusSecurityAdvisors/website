@@ -11,7 +11,7 @@ function harness() {
   let selection = null, answered = false, respond, reject;
   function element(id) {
     if (!elements.has(id)) elements.set(id, {
-      hidden: false, textContent: '', innerHTML: '', handlers: {},
+      hidden: false, textContent: '', innerHTML: '', value: '', checked: false, disabled: false, style: {}, handlers: {},
       addEventListener(name, fn) { this.handlers[name] = fn; },
       getBoundingClientRect() { return { top: 100 }; },
       querySelector(selector) { return selector.includes('name=track') ? selection : answered ? { value: 'yes' } : null; }
@@ -19,9 +19,10 @@ function harness() {
     return elements.get(id);
   }
   const window = { pageYOffset: 0, scrollTo() {} };
+  const calls = [];
   vm.runInNewContext(source, { document: { getElementById: element }, window,
-    fetch: () => new Promise((resolve, fail) => { respond = resolve; reject = fail; }) });
-  return { window, element, respond, reject,
+    fetch: (url, opts) => new Promise((resolve, fail) => { calls.push({ url, opts, resolve, reject: fail }); if (calls.length === 1) { respond = resolve; reject = fail; } }) });
+  return { window, element, respond, reject, calls,
     select(track) { selection = { value: track }; },
     answerAll() { answered = true; },
     click(id) { element(id).handlers.click.call(element(id)); },
@@ -64,3 +65,62 @@ for (const failure of ['http', 'network', 'json']) {
     ]);
   });
 }
+
+// Contact step: every way a submit can stop now leaves a reason, and none of them carries answers or contact data.
+async function atContactStep() {
+  const h = harness();
+  h.respond({ ok: true, json: async () => bank }); await settle();
+  const track = Object.keys(bank.tracks)[0]; h.select(track); h.click('rc-start');
+  h.answerAll(); h.click('rc-next');
+  return { h, track };
+}
+function fill(h) {
+  h.element('rc-name').value = 'Pat Example'; h.element('rc-email').value = 'pat@example.com';
+  h.element('rc-company').value = 'Example Co'; h.element('rc-consent').checked = true;
+}
+function turnstileReady(h) {
+  h.window.turnstile = { render: () => 1, getResponse: () => 'token', reset() {} };
+  h.window.rcTsReady();
+}
+const leaks = ev => /Pat Example|pat@example\.com|Example Co|yes/.test(JSON.stringify(ev));
+
+test('submit blocked: each reason is reported once, with no contact data', async () => {
+  const { h, track } = await atContactStep();
+  h.click('rc-send');
+  assert.deepEqual(JSON.parse(JSON.stringify(h.events().at(-1))), ['readiness_check_submit_blocked', { track, reason: 'contact_invalid' }]);
+  fill(h); h.element('rc-consent').checked = false; h.click('rc-send');
+  assert.equal(h.events().at(-1)[1].reason, 'consent_missing');
+  h.element('rc-consent').checked = true; h.click('rc-send');
+  assert.equal(h.events().at(-1)[1].reason, 'turnstile_pending');
+  assert.equal(h.calls.length, 1, 'no request is sent while the submit is blocked');
+  assert.ok(!leaks(h.events()));
+});
+
+for (const kind of ['http-json', 'http-html', 'network']) {
+  test(`submit failure (${kind}) is reported with its status and never as a silent stop`, async () => {
+    const { h, track } = await atContactStep();
+    fill(h); turnstileReady(h); h.click('rc-send');
+    assert.deepEqual(JSON.parse(JSON.stringify(h.events().at(-1))), ['readiness_check_submitted', { track }]);
+    const call = h.calls.at(-1);
+    assert.equal(call.url, '/api/readiness');
+    if (kind === 'network') call.reject(new Error('offline'));
+    else call.resolve({ ok: false, status: 403, json: async () => { if (kind === 'http-html') throw new Error('not JSON'); return { message: 'Too many requests.' }; } });
+    await settle(); await settle();
+    const last = JSON.parse(JSON.stringify(h.events().at(-1)));
+    if (kind === 'network') assert.deepEqual(last, ['readiness_check_submit_failed', { track, reason: 'network' }]);
+    else assert.deepEqual(last, ['readiness_check_submit_failed', { track, reason: 'http', status: 403 }]);
+    if (kind === 'http-html') assert.doesNotMatch(h.element('rc-err').textContent, /network error/i, 'a block page is not a network error');
+    assert.equal(h.element('rc-send').disabled, false);
+    assert.ok(!leaks(h.events()));
+  });
+}
+
+test('successful submit still ends in readiness_check_completed', async () => {
+  const { h, track } = await atContactStep();
+  fill(h); turnstileReady(h); h.click('rc-send');
+  h.calls.at(-1).resolve({ ok: true, status: 200, json: async () => ({ percent: 40, band: 'Developing', track: 'X', source: 'builtin',
+    report: { summary: 's', priorities: [] }, gaps: [] }) });
+  await settle(); await settle();
+  assert.deepEqual(JSON.parse(JSON.stringify(h.events().at(-1))), ['readiness_check_completed', { track, band: 'Developing', source: 'builtin' }]);
+  assert.ok(!leaks(h.events()));
+});
