@@ -15,7 +15,11 @@
       html += '<label class="opt rc-track"><input type="radio" name="track" value="' + esc(k) + '"> <span><b>' + esc(t.title) + '</b><br><small>' + esc(t.blurb) + '</small></span></label>';
     });
     $('rc-tracks').innerHTML = html;
-    bankState = 'ready'; event('readiness_check_loaded');
+    // /readiness-check?track=cmmc (from Regulatory Watch and framework pages) pre-selects a known checklist.
+    var want = null; try { want = new URLSearchParams(window.location.search).get('track'); } catch (e) {}
+    var preset = want && Object.prototype.hasOwnProperty.call(b.tracks, want) ? root.querySelector('input[name=track][value="' + want + '"]') : null;
+    if (preset) preset.checked = true;
+    bankState = 'ready'; event('readiness_check_loaded', preset ? { preset: want } : {});
   }).catch(function () { BANK = null; bankState = 'failed'; event('readiness_check_load_failed'); $('rc-tracks').innerHTML = '<p>Sorry, the check could not load. Please refresh the page.</p>'; });
 
   $('rc-start').addEventListener('click', function () {

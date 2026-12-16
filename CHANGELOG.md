@@ -2,6 +2,7 @@
 
 ## 2026-12-16
 
+- Readiness Check links: `/readiness-check?track=<cmmc|hipaa|soc2|insurance|aigov>` opens the check with that checklist already selected (unknown values are ignored; `readiness_check_loaded` reports the preset). Regulatory Watch now ends its CMMC, HIPAA and three AI panels with "See where you stand", linking to the matching checklist.
 - Readiness Check shows the score first. After the last question, visitors now see their percentage, band and number of areas to strengthen before the contact form; the form unlocks the full report (top priorities and every gap). The score is computed in the browser from the public question bank with the same arithmetic and bands as the server, and a test checks they agree for every reachable score on every track. New event `readiness_check_score_shown` (track and band only). The button now reads "See my full report".
 
 ## 2026-12-15
