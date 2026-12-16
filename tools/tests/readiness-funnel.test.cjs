@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../../site/js/readiness-check.js'), 'utf8');
 const bank = JSON.parse(fs.readFileSync(path.join(__dirname, '../../site/readiness-bank.json'), 'utf8'));
 
-function harness() {
+function harness(opts = {}) {
   const elements = new Map();
   let selection = null, answered = false, pick = () => 'yes', respond, reject;
   function element(id) {
@@ -18,12 +18,12 @@ function harness() {
     });
     return elements.get(id);
   }
-  const window = { pageYOffset: 0, scrollTo() {} };
+  const window = { pageYOffset: 0, scrollTo() {}, location: opts.location };
   const calls = [];
-  vm.runInNewContext(source, { document: { getElementById: element }, window,
+  vm.runInNewContext(source, { document: { getElementById: element }, window, URLSearchParams,
     fetch: (url, opts) => new Promise((resolve, fail) => { calls.push({ url, opts, resolve, reject: fail }); if (calls.length === 1) { respond = resolve; reject = fail; } }) });
   return { window, element, respond, reject, calls,
-    select(track) { selection = { value: track }; },
+    select(track) { selection = { value: track }; return selection; },
     answerAll(fn) { answered = true; if (fn) pick = fn; },
     click(id) { element(id).handlers.click.call(element(id)); },
     events() { return window.__nsaq || []; } };
@@ -148,5 +148,21 @@ test('free score before the contact step matches the server score for every trac
       assert.equal(h.element('rc-pgaps').textContent, server.gapCount ? server.gapCount + ' area' + (server.gapCount === 1 ? '' : 's') + ' to strengthen.' : 'No gaps reported.');
       assert.deepEqual(JSON.parse(JSON.stringify(h.events().at(-1))), ['readiness_check_score_shown', { track, band: server.band }]);
     }
+  }
+});
+
+test('?track= pre-selects a known checklist and reports it; unknown values are ignored', async () => {
+  const track = Object.keys(bank.tracks)[1];
+  const h = harness({ location: { search: '?track=' + track } });
+  const input = h.select(track);
+  h.respond({ ok: true, json: async () => bank }); await settle();
+  assert.equal(input.checked, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.events().at(-1))), ['readiness_check_loaded', { preset: track }]);
+  for (const bad of ['?track=nope', '?track=__proto__', '?track=toString', '']) {
+    const g = harness({ location: { search: bad } });
+    const other = g.select(track);
+    g.respond({ ok: true, json: async () => bank }); await settle();
+    assert.equal(other.checked, undefined, bad);
+    assert.deepEqual(JSON.parse(JSON.stringify(g.events().at(-1))), ['readiness_check_loaded', {}]);
   }
 });

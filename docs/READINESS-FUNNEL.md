@@ -13,3 +13,5 @@ Inspect `readiness_check_load_failed` and `readiness_check_blocked` separately. 
 Zero starts does not by itself identify a UX defect. Check question-bank failures, blocked starts, analytics opt-out/ad blockers, and whether the current script is deployed before interpreting the funnel. Local tests verify event emission, not delivery to PostHog.
 
 After deployment, verify a tagged internal test visit in PostHog, save the funnel, and record the deployment date and result in #169. Keep that issue open until the saved insight and observed events satisfy its acceptance criteria. Do not submit a real lead merely to test the started and answered steps.
+
+Entry links: `/readiness-check?track=<id>` pre-selects a checklist, and `readiness_check_loaded` then carries `preset: <id>`. Break loads down by `preset` and by `$referrer` to see which pages send visitors in (Regulatory Watch links to `cmmc`, `hipaa` and `aigov`).
