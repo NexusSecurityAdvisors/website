@@ -2,6 +2,7 @@
 
 ## 2026-12-16
 
+- Structured data: six pages (EU CRA readiness, security posture assessment, partners, sample report, ransomware drill, downtime calculator) carried the government page's JSON-LD, so search engines read them as "Cybersecurity for Government Contractors" with a CMMC/DFARS service. Each now has its own WebPage name and description, breadcrumb label and, on the three service pages, a Service that matches the page; the drill, calculator and sample report no longer claim a service. Across every other page, the JSON-LD page name and description now match the page's `<title>` and meta description.
 - Readiness Check shows the score first. After the last question, visitors now see their percentage, band and number of areas to strengthen before the contact form; the form unlocks the full report (top priorities and every gap). The score is computed in the browser from the public question bank with the same arithmetic and bands as the server, and a test checks they agree for every reachable score on every track. New event `readiness_check_score_shown` (track and band only). The button now reads "See my full report".
 
 ## 2026-12-15
