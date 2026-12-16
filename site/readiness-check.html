@@ -63,8 +63,10 @@
     <div class="navbtns"><button type="button" class="btn ghost" id="rc-back1">&larr; Back</button><button type="button" class="btn" id="rc-next">Next &rarr;</button></div>
    </section>
    <section id="rc-s2" hidden>
-    <div class="eyebrow">Step 3 of 3</div><h2 class="s-43a97fe4">Where should we send a copy?</h2>
-    <p>Your results appear on the next screen right away. We also keep a copy so we can follow up if you'd like help.</p>
+    <div class="eyebrow">Step 3 of 3</div><h2 class="s-43a97fe4">Your score is ready</h2>
+    <div class="rc-res"><div class="rc-big" id="rc-pscore"></div><div class="s-42636e83"><b id="rc-pband"></b><div class="rc-bar" aria-hidden="true"><i id="rc-pmeter"></i></div></div></div>
+    <p id="rc-pgaps"></p>
+    <p>Get the full report: your top priorities and every area to strengthen, shown on the next screen. We keep a copy so we can follow up if you'd like help.</p>
     <div class="row2">
      <div class="q"><label for="rc-name">Full name *</label><input type="text" id="rc-name" maxlength="120" autocomplete="name"></div>
      <div class="q"><label for="rc-email">Work email *</label><input type="email" id="rc-email" maxlength="100" autocomplete="email"></div>
@@ -80,7 +82,7 @@
     <label class="consent"><input type="checkbox" id="rc-consent"> I agree that Nexus Security Advisors may store my answers and contact me about my results, as described in the <a href="/trust#privacy">privacy notice</a>. *</label>
     <div class="hp" aria-hidden="true"><label for="rc-hp">Leave this field empty</label><input type="text" id="rc-hp" tabindex="-1" autocomplete="off"></div>
     <div class="q" id="rc-ts"></div>
-    <div class="navbtns"><button type="button" class="btn ghost" id="rc-back2">&larr; Back</button><button type="button" class="btn" id="rc-send">See my results &rarr;</button></div>
+    <div class="navbtns"><button type="button" class="btn ghost" id="rc-back2">&larr; Back</button><button type="button" class="btn" id="rc-send">See my full report &rarr;</button></div>
     <p class="rc-note">Your summary may be drafted with AI from your multiple-choice answers only, then shown to you as-is. Please do not enter confidential details.</p>
    </section>
    <section id="rc-s3" hidden aria-live="polite">
@@ -106,7 +108,7 @@
   <div class="legal">&copy; 2026 Nexus Security Advisors. All rights reserved. &nbsp;&middot;&nbsp; <a href="/trust">Trust &amp; Security</a> &nbsp;&middot;&nbsp; <a href="/trust#privacy">Privacy</a> &nbsp;&middot;&nbsp; <a href="/trust#disclosure">Report a vulnerability</a> &nbsp;&middot;&nbsp; <a href="/trust#privacy-choices">Privacy choices</a> &nbsp;&middot;&nbsp; <a href="/terms">Terms of Use</a> &nbsp;&middot;&nbsp; <a href="/accessibility">Accessibility</a></div>
 </div></footer>
 </div>
-<script src="/js/readiness-check.js?v=619b33d08b"></script>
+<script src="/js/readiness-check.js?v=142afe54f1"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=rcTsReady" async defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Security Readiness Check","url":"https://www.nexussecurityadvisors.com/readiness-check","description":"Answer 8 quick questions and get a free, instant readiness score for CMMC/NIST 800-171, HIPAA, SOC 2, cyber insurance, or AI governance, with your top 3 priorities.","publisher":{"@id":"https://www.nexussecurityadvisors.com/#org"},"isPartOf":{"@id":"https://www.nexussecurityadvisors.com/#website"},"inLanguage":"en-US"}</script>
 <script src="/js/a11y-tools-3.js" defer></script>

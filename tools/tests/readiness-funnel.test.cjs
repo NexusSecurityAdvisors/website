@@ -8,13 +8,13 @@ const bank = JSON.parse(fs.readFileSync(path.join(__dirname, '../../site/readine
 
 function harness() {
   const elements = new Map();
-  let selection = null, answered = false, respond, reject;
+  let selection = null, answered = false, pick = () => 'yes', respond, reject;
   function element(id) {
     if (!elements.has(id)) elements.set(id, {
       hidden: false, textContent: '', innerHTML: '', value: '', checked: false, disabled: false, style: {}, handlers: {},
       addEventListener(name, fn) { this.handlers[name] = fn; },
       getBoundingClientRect() { return { top: 100 }; },
-      querySelector(selector) { return selector.includes('name=track') ? selection : answered ? { value: 'yes' } : null; }
+      querySelector(selector) { return selector.includes('name=track') ? selection : answered ? { value: pick((selector.match(/name="([^"]+)"/) || [])[1]) } : null; }
     });
     return elements.get(id);
   }
@@ -24,7 +24,7 @@ function harness() {
     fetch: (url, opts) => new Promise((resolve, fail) => { calls.push({ url, opts, resolve, reject: fail }); if (calls.length === 1) { respond = resolve; reject = fail; } }) });
   return { window, element, respond, reject, calls,
     select(track) { selection = { value: track }; },
-    answerAll() { answered = true; },
+    answerAll(fn) { answered = true; if (fn) pick = fn; },
     click(id) { element(id).handlers.click.call(element(id)); },
     events() { return window.__nsaq || []; } };
 }
@@ -44,7 +44,7 @@ test('real question bank: valid start and completed answers queue the funnel bef
   assert.ok(!h.events().some(e => e[0] === 'readiness_check_answered'));
   h.answerAll(); h.click('rc-next');
   assert.equal(h.element('rc-s2').hidden, false);
-  assert.equal(h.events().at(-1)[0], 'readiness_check_answered');
+  assert.deepEqual(JSON.parse(JSON.stringify(h.events().slice(-2).map(e => e[0]))), ['readiness_check_answered', 'readiness_check_score_shown']);
 });
 
 for (const failure of ['http', 'network', 'json']) {
@@ -123,4 +123,30 @@ test('successful submit still ends in readiness_check_completed', async () => {
   await settle(); await settle();
   assert.deepEqual(JSON.parse(JSON.stringify(h.events().at(-1))), ['readiness_check_completed', { track, band: 'Developing', source: 'builtin' }]);
   assert.ok(!leaks(h.events()));
+});
+
+// The free score shown before the contact step must match what the server reports afterwards.
+const serverSrc = fs.readFileSync(path.join(__dirname, '../../functions/api/readiness.js'), 'utf8');
+const scoreIt = new Function('BANK', serverSrc.match(/function scoreIt\([\s\S]*?\n}\n/)[0] + '; return scoreIt;')(bank);
+
+test('free score before the contact step matches the server score for every track', async () => {
+  // Every reachable score on every track: y "yes" answers, p "partly", the rest split between "no" and "not sure".
+  for (const track of Object.keys(bank.tracks)) {
+    const n = bank.tracks[track].questions.length, patterns = [];
+    for (let y = 0; y <= n; y++) for (let p = 0; y + p <= n; p++)
+      patterns.push((id, i) => (i < y ? 'yes' : i < y + p ? 'partly' : i % 2 ? 'no' : 'unsure'));
+    for (const pat of patterns) {
+      const h = harness();
+      h.respond({ ok: true, json: async () => bank }); await settle();
+      h.select(track); h.click('rc-start');
+      const ids = bank.tracks[track].questions.map(q => q.id), answers = {};
+      ids.forEach((id, i) => { answers[id] = pat(id, i); });
+      h.answerAll(id => answers[id]); h.click('rc-next');
+      const server = scoreIt(bank.tracks[track], answers);
+      assert.equal(h.element('rc-pscore').textContent, server.percent + '%', track);
+      assert.equal(h.element('rc-pband').textContent, server.band + ' — ' + server.track, track);
+      assert.equal(h.element('rc-pgaps').textContent, server.gapCount ? server.gapCount + ' area' + (server.gapCount === 1 ? '' : 's') + ' to strengthen.' : 'No gaps reported.');
+      assert.deepEqual(JSON.parse(JSON.stringify(h.events().at(-1))), ['readiness_check_score_shown', { track, band: server.band }]);
+    }
+  }
 });

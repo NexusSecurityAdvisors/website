@@ -38,9 +38,23 @@
   $('rc-next').addEventListener('click', function () {
     var miss = BANK.tracks[track].questions.filter(function (q) { return !root.querySelector('input[name="' + q.id + '"]:checked'); });
     if (miss.length) { err.textContent = 'Please answer all ' + BANK.tracks[track].questions.length + ' questions ("Not sure" is fine).'; return; }
-    show(2);
+    var sc = preview(); show(2);
     try { (window.__nsaq = window.__nsaq || []).push(['readiness_check_answered', { track: track }]); } catch (e) {}
+    event('readiness_check_score_shown', { track: track, band: sc.band });
   });
+  // Free score before the contact step. Same arithmetic and bands as scoreIt() in
+  // functions/api/readiness.js (tools/tests checks they agree); the server score stays authoritative.
+  function preview() {
+    var t = BANK.tracks[track], pts = 0, gaps = 0;
+    t.questions.forEach(function (q) { var a = root.querySelector('input[name="' + q.id + '"]:checked').value; pts += BANK.answers[a].points; if (a !== 'yes') gaps++; });
+    var pct = Math.round((pts / (t.questions.length * 2)) * 100);
+    var band = pct >= 80 ? 'Strong' : pct >= 55 ? 'Developing' : pct >= 30 ? 'Early' : 'At risk';
+    $('rc-pscore').textContent = pct + '%';
+    $('rc-pband').textContent = band + ' — ' + t.title;
+    $('rc-pmeter').style.width = Math.max(4, pct) + '%';
+    $('rc-pgaps').textContent = gaps ? gaps + ' area' + (gaps === 1 ? '' : 's') + ' to strengthen.' : 'No gaps reported.';
+    return { percent: pct, band: band };
+  }
   $('rc-back2').addEventListener('click', function () { show(1); });
 
   $('rc-send').addEventListener('click', function () {
@@ -57,10 +71,10 @@
       body: JSON.stringify({ track: track, answers: answers, contact: c, consent: true, hp: $('rc-hp').value, elapsed: Date.now() - t0, 'cf-turnstile-response': token })
     // A non-JSON reply (for example an edge block page) is an HTTP failure, not a network error.
     }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, status: r.status, d: d || {} }; }, function () { return { ok: false, status: r.status, d: {} }; }); }).then(function (x) { rcTsReset();
-      btn.disabled = false; btn.textContent = 'See my results →';
+      btn.disabled = false; btn.textContent = 'See my full report →';
       if (!x.ok) { err.textContent = x.d.message || 'Something went wrong. Please try again, or email info@nexussecurityadvisors.com.'; event('readiness_check_submit_failed', { track: track, reason: 'http', status: x.status }); return; }
       render(x.d, c);
-    }).catch(function () { rcTsReset(); btn.disabled = false; btn.textContent = 'See my results →'; err.textContent = 'Network error. Please try again.'; event('readiness_check_submit_failed', { track: track, reason: 'network' }); });
+    }).catch(function () { rcTsReset(); btn.disabled = false; btn.textContent = 'See my full report →'; err.textContent = 'Network error. Please try again.'; event('readiness_check_submit_failed', { track: track, reason: 'network' }); });
   });
 
   function render(d, c) {

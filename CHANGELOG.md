@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-16
+
+- Readiness Check shows the score first. After the last question, visitors now see their percentage, band and number of areas to strengthen before the contact form; the form unlocks the full report (top priorities and every gap). The score is computed in the browser from the public question bank with the same arithmetic and bands as the server, and a test checks they agree for every reachable score on every track. New event `readiness_check_score_shown` (track and band only). The button now reads "See my full report".
+
 ## 2026-12-15
 
 - Partners page: "commission-free" now reads "no vendor commissions", and the cost answer says the referral fee is one Nexus pays the partner and is disclosed to the client in writing, matching the conflict-of-interest policy.
