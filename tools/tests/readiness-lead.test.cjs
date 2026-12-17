@@ -29,8 +29,9 @@ const report = { summary: "Start with a risk analysis.", priorities: [{ title: "
 function run(zoho, env = {}) {
   const calls = [], logs = [], kv = {};
   const fetch = async (url, init) => {
-    calls.push({ url, init });
-    if (url.startsWith("https://crm.zoho.com")) {
+    const host = new URL(url).host;
+    calls.push({ url, host, init });
+    if (host === "crm.zoho.com") {
       if (zoho === "throw") throw new Error("network down");
       return { status: zoho.status, headers: { get: (h) => (h === "location" ? zoho.location || null : null) }, text: async () => zoho.body || "" };
     }
@@ -47,9 +48,9 @@ function run(zoho, env = {}) {
   vm.runInContext(code + "\nthis.deliverLead = deliverLead; this.zohoResult = zohoResult;", ctx);
   const fullEnv = { RL: { put: async (k, v, o) => { kv[k] = { v, o }; } }, ...env };
   return ctx.deliverLead(fullEnv, track, { q1: "yes" }, score, report, contact).then(() => {
-    const ph = calls.filter((c) => c.url.includes("posthog.com")).map((c) => JSON.parse(c.init.body));
-    const mail = calls.filter((c) => c.url.includes("zeptomail"));
-    const zohoForm = calls.find((c) => c.url.startsWith("https://crm.zoho.com"));
+    const ph = calls.filter((c) => c.host === "us.i.posthog.com").map((c) => JSON.parse(c.init.body));
+    const mail = calls.filter((c) => c.host === "api.zeptomail.com");
+    const zohoForm = calls.find((c) => c.host === "crm.zoho.com");
     return { calls, logs, kv, ph, mail, zohoForm: zohoForm && new URLSearchParams(zohoForm.init.body) };
   });
 }
@@ -68,7 +69,15 @@ test("200 page that redirects to returnURL counts as accepted", async () => {
   assert.strictEqual(r.ph[0].event, "readiness_lead_delivered");
 });
 
+test("meta refresh to returnURL counts as accepted", async () => {
+  const r = await run({ status: 200, body: `<meta http-equiv="refresh" content="0;url=${RET}?x=1">` });
+  assert.strictEqual(r.ph[0].event, "readiness_lead_delivered");
+});
+
 for (const [name, zoho] of [
+  ["error page with a link back", { status: 200, body: `<p>Invalid form.</p><a href="${RET}">Return to site</a>` }],
+  ["redirect to a look-alike host", { status: 302, location: "https://www.nexussecurityadvisors.com.evil.example/readiness-check" }],
+  ["page redirecting to a look-alike path", { status: 200, body: `<script>location.href="https://evil.example/?u=${RET}"</script>` }],
   ["error page", { status: 200, body: "<html><body>Pat Example: invalid value</body></html>" }],
   ["redirect elsewhere", { status: 302, location: "https://crm.zoho.com/crm/WebFormServeServlet?rid=1" }],
   ["http 500", { status: 500 }],
