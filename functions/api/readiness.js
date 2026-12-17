@@ -12,6 +12,16 @@
  *   AI_DAILY_CAP        optional, default 150 Claude calls/day site-wide.
  *   LEAD_SINK           set to "off" only for local testing (skips the Zoho POST).
  *   ALLOWED_ORIGINS     optional, comma-separated; defaults to the production hostnames.
+ *   READINESS_LEAD_SOURCE optional Zoho "Lead Source" value. Must be an existing picklist value or
+ *                       Web-to-Lead drops the lead silently. Default "Lead Magnet Download".
+ *   ZEPTO_TOKEN         optional (shared with /api/intake). When set, a lead Zoho did not accept is
+ *                       emailed to LEAD_ALERT_TO (default info@nexussecurityadvisors.com).
+ *
+ * Lead delivery is checked, not assumed: Zoho Web-to-Lead answers a rejected form with 200 or a
+ * redirect too, so only a redirect back to our returnURL counts as accepted. Anything else is logged
+ * as "lead_not_accepted", the lead is kept in KV (lead:failed:*, 30 days) and emailed if ZeptoMail is
+ * configured, and a server-side PostHog event (readiness_lead_delivered / readiness_lead_failed,
+ * no personal data) records the outcome even for visitors whose browser blocks analytics.
  */
 import BANK from "../../site/readiness-bank.json";
 
@@ -103,8 +113,8 @@ export async function onRequestPost(context) {
   }
   if (!report) report = fallbackReport(track, score);
 
-  // ---- 6. lead to Zoho CRM (does not block the visitor's result)
-  context.waitUntil(sendLead(env, track, answers, score, report, contact).catch((e) => console.log("zoho_error", String(e && e.message))));
+  // ---- 6. lead to Zoho CRM (does not block the visitor's result; failures are kept, alerted and counted)
+  context.waitUntil(deliverLead(env, track, answers, score, report, contact));
 
   return json({ ...score, report, source });
 }
@@ -182,36 +192,129 @@ async function claudeReport(key, track, score, contact) {
   } finally { clearTimeout(timer); }
 }
 
-async function sendLead(env, track, answers, score, report, contact) {
+const RETURN_URL = "https://www.nexussecurityadvisors.com/readiness-check";
+const PH_KEY = "phc_DuzGMcGgYX9NfaIQr0gtNWEDi2dmQr5kZr4CwxgUJA2"; // public project key (same as site/js/analytics.js)
+
+// Send the lead, then make sure it is not lost: keep a copy and alert when Zoho did not accept it,
+// and record the outcome in PostHog. Never throws (runs in waitUntil).
+async function deliverLead(env, track, answers, score, report, contact) {
   if (env.LEAD_SINK === "off") { console.log("lead_sink_off"); return; } // local testing only
-  const parts = contact.name.split(" ");
-  const last = parts.length > 1 ? parts.pop() : contact.name;
-  const first = parts.length && parts[0] !== last ? parts.join(" ") : "";
-  const lines = [
+  const text = leadText(track, answers, score, report, contact);
+  let r;
+  try { r = await sendLead(env, track, contact, text); }
+  catch (e) { r = { accepted: false, status: 0, detail: String(e && e.message).slice(0, 120) }; }
+  let kept = "none", emailed = "unconfigured";
+  if (r.accepted) {
+    console.log("lead_delivered", r.status);
+  } else {
+    console.log("lead_not_accepted", r.status, r.detail);
+    try {
+      if (env.RL) { await env.RL.put(`lead:failed:${new Date().toISOString()}:${crypto.randomUUID().slice(0, 8)}`, text, { expirationTtl: 30 * 86400 }); kept = "kv"; }
+    } catch (e) { console.log("lead_keep_error", String(e && e.message)); }
+    try { emailed = (await alertLead(env, track, contact, text, r)) ? "sent" : "unconfigured"; }
+    catch (e) { emailed = "error"; console.log("lead_alert_error", String(e && e.message)); }
+    if (kept === "none" && emailed !== "sent") console.log("lead_lost", track.title); // nothing else holds it
+  }
+  await phEvent(r.accepted ? "readiness_lead_delivered" : "readiness_lead_failed",
+    { track: track.framework, zoho_status: r.status, zoho_detail: r.accepted ? undefined : r.detail.startsWith("redirect:") ? r.detail : r.detail.split(":")[0], kept, emailed });
+}
+
+function leadText(track, answers, score, report, contact) {
+  return [
     "NEXUS SECURITY READINESS CHECK", `Submitted: ${new Date().toISOString()}`, `Framework: ${track.title}`,
     `Score: ${score.percent}% (${score.band}) — ${score.gapCount} gap(s)`, "",
     "ANSWERS", ...track.questions.map((q) => `  [${BANK.answers[answers[q.id]].label}] ${q.q}`), "",
     "SUMMARY SHOWN TO VISITOR", "  " + report.summary, ...report.priorities.map((p, i) => `  ${i + 1}. ${p.title}: ${p.why}`), "",
     `CONSENT: agreed to privacy notice and to be contacted (${new Date().toISOString()})`,
-  ];
+  ].join("\n");
+}
+
+async function sendLead(env, track, contact, text) {
+  const parts = contact.name.split(" ");
+  const last = parts.length > 1 ? parts.pop() : contact.name;
+  const first = parts.length && parts[0] !== last ? parts.join(" ") : "";
   const f = new URLSearchParams();
   const add = (k, v) => { if (v !== undefined && v !== null && v !== "") f.append(k, v); };
   add("xnQsjsdp", env.ZOHO_XNQ || ZOHO_DEFAULTS.xnQsjsdp);
   add("xmIwtLD", env.ZOHO_XMI || ZOHO_DEFAULTS.xmIwtLD);
   add("actionType", "TGVhZHM=");
-  add("returnURL", "https://www.nexussecurityadvisors.com/readiness-check");
+  add("returnURL", RETURN_URL);
   add("First Name", first.slice(0, 40)); add("Last Name", last.slice(0, 80));
   add("Email", contact.email); add("Company", contact.company); add("Designation", contact.role);
-  add("Lead Source", "Readiness Check");
-  add("LEADCF6", lines.join("\n").slice(0, 30000));
+  // "Readiness Check" is not a Lead Source picklist value, and Web-to-Lead drops such forms silently.
+  add("Lead Source", env.READINESS_LEAD_SOURCE || "Lead Magnet Download");
+  add("LEADCF6", text.slice(0, 30000));
   add("LEADCF7", contact.size.replace("–", "-"));
   add("Industry", INDUSTRIES[contact.industry]);
   add("LEADCF2", "Compliance Readiness");
   add("LEADCF1", track.framework);
   add("LEADCF51", "on");
   add("Lead Status", "New Inquiry");
-  const res = await fetch(ZOHO_URL, { method: "POST", body: f, redirect: "manual", headers: { "content-type": "application/x-www-form-urlencoded" } });
-  if (res.status >= 400) throw new Error("zoho_" + res.status);
+  const res = await fetch(ZOHO_URL, { method: "POST", body: f, redirect: "manual", headers: { "content-type": "application/x-www-form-urlencoded" }, signal: AbortSignal.timeout(15000) });
+  const body = res.status >= 200 && res.status < 300 ? await res.text().catch(() => "") : "";
+  return zohoResult(res.status, res.headers.get("location"), body);
+}
+
+// Web-to-Lead accepts a form by sending the browser back to returnURL (a redirect, or a 200 page that
+// redirects). Error pages and redirects anywhere else mean the lead was not created. The target is
+// compared as a parsed URL (exact origin and path), and on a 200 page only a redirect counts, not a
+// mere link back, so an error page that offers "return to site" is not read as success.
+function zohoResult(status, location, body) {
+  const back = (u) => {
+    try { const a = new URL(u, ZOHO_URL), b = new URL(RETURN_URL); return a.origin === b.origin && a.pathname.replace(/\/$/, "") === b.pathname; }
+    catch (e) { return false; }
+  };
+  if (status >= 300 && status < 400) {
+    if (back(location)) return { accepted: true, status, detail: "redirect" };
+    let host = ""; try { host = new URL(location, ZOHO_URL).host + new URL(location, ZOHO_URL).pathname; } catch (e) {}
+    return { accepted: false, status, detail: "redirect:" + (host || "none").slice(0, 100) };
+  }
+  if (status >= 200 && status < 300) {
+    const redirects = String(body).matchAll(/(?:http-equiv=["']?refresh["']?[^>]*?url=|location(?:\.href)?\s*=\s*|location\.(?:replace|assign)\(\s*)["']?(https?:\/\/[^"'\s;>)]+)/gi);
+    for (const m of redirects) if (back(m[1])) return { accepted: true, status, detail: "page" };
+    const t = String(body).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    return { accepted: false, status, detail: "page:" + t.slice(0, 100) };
+  }
+  return { accepted: false, status, detail: "http" };
+}
+
+// Internal alert only (to our own inbox), so it may carry the visitor's answers.
+async function alertLead(env, track, contact, text, r) {
+  if (!env.ZEPTO_TOKEN) return false;
+  const to = env.LEAD_ALERT_TO || "info@nexussecurityadvisors.com";
+  const res = await fetch(env.ZEPTO_URL || "https://api.zeptomail.com/v1.1/email", {
+    method: "POST",
+    headers: {
+      accept: "application/json", "content-type": "application/json",
+      authorization: env.ZEPTO_TOKEN.startsWith("Zoho-enczapikey") ? env.ZEPTO_TOKEN : "Zoho-enczapikey " + env.ZEPTO_TOKEN,
+    },
+    body: JSON.stringify({
+      from: { address: env.ACK_FROM || "info@nexussecurityadvisors.com", name: "Nexus website" },
+      to: [{ email_address: { address: to } }],
+      subject: `Readiness Check lead NOT in Zoho - ${track.title}`,
+      textbody: [
+        `Zoho Web-to-Lead did not accept this lead (status ${r.status}, ${r.detail}). Add it to Zoho by hand.`, "",
+        `Name: ${contact.name}`, `Email: ${contact.email}`, `Company: ${contact.company}`, `Role: ${contact.role || ""}`,
+        `Size: ${contact.size || ""}`, `Industry: ${contact.industry || ""}`, "", text,
+      ].join("\n"),
+      track_clicks: false, track_opens: false,
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!res.ok) throw new Error("zepto_" + res.status);
+  return true;
+}
+
+// Server-side pipeline health event. No personal data and no person profile, so it is sent even when
+// the visitor's browser opted out of analytics (the event describes our delivery, not the visitor).
+async function phEvent(event, props) {
+  try {
+    await fetch("https://us.i.posthog.com/i/v0/e/", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ api_key: PH_KEY, event, distinct_id: "server:readiness", properties: { ...props, $process_person_profile: false } }),
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch (e) { console.log("ph_error", String(e && e.message)); }
 }
 
 async function bump(kv, key, ttl) {
