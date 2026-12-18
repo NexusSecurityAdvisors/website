@@ -126,8 +126,10 @@ test('successful submit still ends in readiness_check_completed', async () => {
 });
 
 // The free score shown before the contact step must match what the server reports afterwards.
-const serverSrc = fs.readFileSync(path.join(__dirname, '../../functions/api/readiness.js'), 'utf8');
-const scoreIt = new Function('BANK', serverSrc.match(/function scoreIt\([\s\S]*?\n}\n/)[0] + '; return scoreIt;')(bank);
+const serverSrc = fs.readFileSync(path.join(__dirname, '../../functions/api/readiness.js'), 'utf8').replace(/\r\n/g, '\n');
+const scoreFunction = serverSrc.match(/function scoreIt\([\s\S]*?\n}\n/);
+assert.ok(scoreFunction, 'Expected the server scoreIt function; update the parity test if its structure changes');
+const scoreIt = new Function('BANK', scoreFunction[0] + '; return scoreIt;')(bank);
 
 test('free score before the contact step matches the server score for every track', async () => {
   // Every reachable score on every track: y "yes" answers, p "partly", the rest split between "no" and "not sure".

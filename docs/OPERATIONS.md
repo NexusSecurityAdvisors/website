@@ -43,8 +43,8 @@ npx -y @lhci/cli@0.15.1 autorun       # Lighthouse (needs Chrome)
 ## Routine reminders
 
 - **security.txt** must be re-dated before `Expires` (currently 2027-10-01); CI fails 30 days before and warns at 90.
-- **HSTS** is 180 days to match the zone policy. Raise to ≥ 1 year with `includeSubDomains; preload` only when every subdomain is HTTPS-only.
-- **Cloudflare Web Analytics** (cookieless) is allowed by the CSP: `https://static.cloudflareinsights.com` in `script-src` and `https://cloudflareinsights.com` in `connect-src`. Turn it on in the Pages project's Metrics tab; it runs alongside PostHog and is not hidden by ad blockers the same way.
+- **HSTS** in `site/_headers` is one year (`31536000`) with `includeSubDomains; preload`. Preserve HTTPS support across subdomains; verify the live header when changing edge configuration.
+- **Cloudflare Web Analytics**: verify any beacon against the current CSP and privacy behavior before enabling it. The retained Pages project's Metrics settings do not establish analytics coverage for the production Worker. PostHog configuration is documented in the README.
 - **Lead-source attribution**: `site/js/analytics.js` stores first-touch and latest-touch source (UTM, ad click IDs, referrer incl. AI assistants) in `localStorage` key `nsa_attr` for 90 days; `/get-started` sends it to Zoho CRM (UTM fields LEADCF3–5 and the Description summary). Disclosed on `/trust#privacy`.
 - **AI crawlers** are explicitly allowed in `robots.txt`; `llms.txt` gives AI assistants a plain-text map of the site. Keep both in step when pages are added.
 

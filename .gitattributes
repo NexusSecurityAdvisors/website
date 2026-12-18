@@ -1,0 +1,4 @@
+# Keep hashed scripts and source-extraction tests identical on Windows and CI.
+*.js text eol=lf
+*.cjs text eol=lf
+*.mjs text eol=lf

@@ -6,6 +6,11 @@
 
 ## 2026-12-16
 
+- Align the homepage inquiry estimate with the shortened one-minute form; correct stale HSTS and Pages analytics operations notes.
+- Keep JavaScript line endings consistent across Windows and CI so asset stamps remain reproducible; make the score-parity test tolerate CRLF and report missing function extraction clearly.
+
+## 2026-12-16
+
 - Structured data: six pages (EU CRA readiness, security posture assessment, partners, sample report, ransomware drill, downtime calculator) carried the government page's JSON-LD, so search engines read them as "Cybersecurity for Government Contractors" with a CMMC/DFARS service. Each now has its own WebPage name and description, breadcrumb label and, on the three service pages, a Service that matches the page; the drill, calculator and sample report no longer claim a service. Across every other page, the JSON-LD page name and description now match the page's `<title>` and meta description, and the breadcrumb label matches the title without the "| Nexus" suffix.
 - Five Readiness Check landing pages, one per checklist, so each can rank on its own: `/cmmc-readiness-check`, `/hipaa-readiness-check`, `/soc2-readiness-check`, `/cyber-insurance-readiness-check`, `/ai-governance-readiness-check`. Each lists the checklist's 8 questions with the fix for each (from `readiness-bank.json`), how the check works, four FAQs with `FAQPage` JSON-LD, and buttons to `/readiness-check?track=<id>`. Built from the `/cra-readiness` shell and its existing classes; in the sitemap; linked from the Readiness Check page. Critical CSS regenerated for all pages: besides the new pages, this drops the stale `.s-19bebd84` rule that every page still inlined after #182 removed its last use.
 - Readiness Check links: `/readiness-check?track=<cmmc|hipaa|soc2|insurance|aigov>` opens the check with that checklist already selected (unknown values are ignored; `readiness_check_loaded` reports the preset). Regulatory Watch now ends its CMMC, HIPAA and three AI panels with "See where you stand", linking to the matching checklist.
