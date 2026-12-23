@@ -17,7 +17,7 @@ Repository checks
     when its SHA-256 is in style-src of that page's generated _headers rule (the global rule for 404),
     and that rule matches the global CSP apart from the hash
   - JSON-LD parses and Dan's Person node uses the @id shared with dansorensen.info and talon-cyber.com
-  - the Forbes totals match the articles listed on /publications
+  - the Forbes and Fast Company totals match the articles listed on /publications
   - no _headers line is over 2,000 characters (Cloudflare rejects the deploy)
 Live checks (--live)
   - production responses carry the same security headers as site/_headers
@@ -126,7 +126,7 @@ def person_checks(name, html):
                     err(f"{name}: Dan's Person @id is {node_id or 'missing'} (want {DAN_ID})")
 
 
-def forbes_count_checks():
+def publication_count_checks():
     """The totals on /publications match the articles listed there."""
     html = (SITE / "publications.html").read_text(encoding="utf-8")
     bylined, panels = html.split('id="forbes-panels"', 1)
@@ -141,6 +141,18 @@ def forbes_count_checks():
         for n in re.findall(r"\b(\d+)(?:</b><span>Published| published) Forbes Technology Council contributions", text):
             if int(n) != b + p:
                 err(f"{page}: says {n} Forbes contributions, /publications lists {b + p}")
+    fc_link = r'<li><a href="https://(?:www|board)\.fastcompany\.com/'
+    fc_panels = html.split('id="fastcompany-panels"', 1)[1].split("</ul>", 1)[0]
+    fb, fp = len(re.findall(fc_link, bylined)), len(re.findall(fc_link, fc_panels))
+    want = f"<b>{fb + fp}</b><span>Fast Company Executive Board: {fb} bylined article and {fp} expert panel features"
+    if want not in html:
+        err(f"publications.html: lists {fb} bylined and {fp} panel Fast Company pieces, but the summary says otherwise")
+    about = (SITE / "about.html").read_text(encoding="utf-8")
+    if f"{fb + fp} Fast Company contributions ({b + p + fb + fp} in all)" not in about:
+        err(f"about.html: want {fb + fp} Fast Company contributions ({b + p + fb + fp} in all)")
+    for n in re.findall(r"All (?:publications \()?(\d+)(?: publications|\))", about):
+        if int(n) != b + p + fb + fp:
+            err(f"about.html: a link says {n} publications, /publications lists {b + p + fb + fp}")
 
 
 def repo_checks():
@@ -205,7 +217,7 @@ def repo_checks():
             err(f"js/{js.name}: builds style= markup (blocked by style-src 'self'; use data-css + el.style.cssText)")
     for problem in stamp_problems(SITE):
         err(f"{problem} (run tools/stamp_assets.py site)")
-    forbes_count_checks()
+    publication_count_checks()
     check_headers(headers_file(), "site/_headers")
     check_security_txt((SITE / ".well-known" / "security.txt").read_text(), "site/.well-known/security.txt")
 
