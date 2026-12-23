@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-23
+
+- PostHog session recording is now off for every visitor, not only those in Europe. Page analytics, HubSpot, cookieless mode for Europe and the opt-outs are unchanged. The privacy notice on `/trust` says so and is re-dated.
+
 ## 2026-12-17
 
 - Readiness Check leads are no longer lost silently. Zoho had no "Readiness Check" leads at all: the function sent Lead Source "Readiness Check", which is not a Lead Source picklist value, and treated any Zoho reply below 400 as success, after the visitor already had their report. It now sends "Lead Magnet Download" (override with `READINESS_LEAD_SOURCE` once "Readiness Check" is added to the picklist) and counts a lead as accepted only when Zoho sends the browser back to the return URL. A lead Zoho did not accept is logged (`lead_not_accepted`), kept in the `RL` KV namespace for 30 days under `lead:failed:*`, and emailed to info@ when `ZEPTO_TOKEN` is set. A server-side PostHog event, `readiness_lead_delivered` or `readiness_lead_failed`, records each outcome with no personal data, so delivery is visible even for visitors whose browser turns analytics off. Tests cover accepted, rejected, redirected, failed and unconfigured cases.
