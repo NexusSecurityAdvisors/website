@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-23
+
+- Publications, about and home pages: Forbes count updated from 63 to 65 (11 bylined, 54 Expert Panel; 79 with Fast Company), checked against Dan's Forbes Councils member profile. Adds "Your AI Agents Have The Keys, But Who Signed Off On That?" (Dec 2026) and the "Digital Product Defaults" panel (Nov 2026). `check_site.py` now fails when the totals and the list disagree.
+- Structured data: Dan's Person node uses the `@id`, title, description and profile links shared with DanSorensen.info, and is defined on the about and publications pages, which only pointed to it before. The company node names him as founder through that `@id`.
+
 ## 2026-12-17
 
 - Readiness Check leads are no longer lost silently. Zoho had no "Readiness Check" leads at all: the function sent Lead Source "Readiness Check", which is not a Lead Source picklist value, and treated any Zoho reply below 400 as success, after the visitor already had their report. It now sends "Lead Magnet Download" (override with `READINESS_LEAD_SOURCE` once "Readiness Check" is added to the picklist) and counts a lead as accepted only when Zoho sends the browser back to the return URL. A lead Zoho did not accept is logged (`lead_not_accepted`), kept in the `RL` KV namespace for 30 days under `lead:failed:*`, and emailed to info@ when `ZEPTO_TOKEN` is set. A server-side PostHog event, `readiness_lead_delivered` or `readiness_lead_failed`, records each outcome with no personal data, so delivery is visible even for visitors whose browser turns analytics off. Tests cover accepted, rejected, redirected, failed and unconfigured cases.

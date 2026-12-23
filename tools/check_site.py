@@ -16,6 +16,8 @@ Repository checks
     The one exception is a <style data-critical> block from tools/critical/critical_css.mjs, and only
     when its SHA-256 is in style-src of that page's generated _headers rule (the global rule for 404),
     and that rule matches the global CSP apart from the hash
+  - JSON-LD parses and Dan's Person node uses the @id shared with dansorensen.info and talon-cyber.com
+  - the Forbes totals match the articles listed on /publications
   - no _headers line is over 2,000 characters (Cloudflare rejects the deploy)
 Live checks (--live)
   - production responses carry the same security headers as site/_headers
@@ -24,6 +26,7 @@ Live checks (--live)
 """
 import base64
 import hashlib
+import json
 import re
 import socket
 import ssl
@@ -99,6 +102,47 @@ def check_security_txt(text, where):
             warnings.append(f"{where}: security.txt expires in {left.days} days")
 
 
+DAN_ID = "https://www.dansorensen.info/#dan"
+
+
+def person_checks(name, html):
+    """Dan has one Person @id across dansorensen.info, this site and talon-cyber.com. Every JSON-LD block parses,
+    no page brings back this site's old #dan id, and any full Person node for him uses the shared one."""
+    for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S):
+        try:
+            stack = [json.loads(block)]
+        except ValueError as e:
+            err(f"{name}: JSON-LD does not parse ({e})")
+            continue
+        while stack:
+            node = stack.pop()
+            if isinstance(node, list):
+                stack.extend(node)
+            elif isinstance(node, dict):
+                stack.extend(node.values())
+                node_id = str(node.get("@id", ""))
+                is_dan = node.get("@type") == "Person" and node.get("name") == "Dan Sorensen"
+                if (is_dan or node_id.endswith("#dan")) and node_id != DAN_ID:
+                    err(f"{name}: Dan's Person @id is {node_id or 'missing'} (want {DAN_ID})")
+
+
+def forbes_count_checks():
+    """The totals on /publications match the articles listed there."""
+    html = (SITE / "publications.html").read_text(encoding="utf-8")
+    bylined, panels = html.split('id="forbes-panels"', 1)
+    panels = panels.split('class="pubsec', 1)[0]
+    link = r'<li><a href="https://www\.forbes\.com/(?:councils|sites)/forbestechcouncil/\d{4}/'
+    b, p = len(re.findall(link, bylined)), len(re.findall(link, panels))
+    want = f"<b>{b + p}</b><span>Forbes Technology Council: {b} bylined articles and {p} Expert Panel features"
+    if want not in html:
+        err(f"publications.html: lists {b} bylined and {p} Expert Panel Forbes pieces, but the summary says otherwise")
+    for page in ("index.html", "about.html", "publications.html"):
+        text = (SITE / page).read_text(encoding="utf-8")
+        for n in re.findall(r"\b(\d+)(?:</b><span>Published| published) Forbes Technology Council contributions", text):
+            if int(n) != b + p:
+                err(f"{page}: says {n} Forbes contributions, /publications lists {b + p}")
+
+
 def repo_checks():
     headers_text = (SITE / "_headers").read_text(encoding="utf-8")
     for n, line in enumerate(headers_text.splitlines(), 1):
@@ -126,6 +170,7 @@ def repo_checks():
     pages = sorted(SITE.glob("*.html"))
     for page in pages:
         html = page.read_text(encoding="utf-8")
+        person_checks(page.name, html)
         if re.search(r"<script\b(?![^>]*\bsrc\s*=)(?![^>]*application/ld\+json)[^>]*>\s*\S", html, re.IGNORECASE):
             err(f"{page.name}: inline <script> found (CSP expects external scripts)")
         for m in re.finditer(r"<style\b([^>]*)>(.*?)</style>", html, re.IGNORECASE | re.S):
@@ -160,6 +205,7 @@ def repo_checks():
             err(f"js/{js.name}: builds style= markup (blocked by style-src 'self'; use data-css + el.style.cssText)")
     for problem in stamp_problems(SITE):
         err(f"{problem} (run tools/stamp_assets.py site)")
+    forbes_count_checks()
     check_headers(headers_file(), "site/_headers")
     check_security_txt((SITE / ".well-known" / "security.txt").read_text(), "site/.well-known/security.txt")
 
