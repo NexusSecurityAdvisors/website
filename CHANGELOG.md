@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-24
+
+- Home page: the browser was blocking the inlined critical CSS again. Cloudflare sends the global CSP on `/` along with the page's own, and browsers enforce both; #152 added the home hash to the global rule by hand, and the next regeneration (#193) dropped it. `critical_css.mjs` now writes it, and `check_site.py` fails if it is missing.
+- PostHog loads from a pinned version (`/r7/static/1.467.12/array.js`), which the relay caches for a year, instead of the moving one-day file. To upgrade, change the version in `tools/analytics.js`, copy it to `site/js/`, and run `stamp_assets.py`.
+
 ## 2026-12-23
 
 - Publications, about and home pages: Forbes count updated from 63 to 65 (11 bylined, 54 Expert Panel; 93 with Fast Company), checked against Dan's Forbes Councils member profile. Adds "Your AI Agents Have The Keys, But Who Signed Off On That?" (Dec 2026) and the "Digital Product Defaults" panel (Nov 2026). `check_site.py` now fails when the totals and the list disagree.
