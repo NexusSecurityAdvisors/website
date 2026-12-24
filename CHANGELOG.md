@@ -9,6 +9,7 @@
 - Production monitor: the daily check now fails, and opens an issue, when any CSP policy sent with the home page blocks its inlined critical CSS. It reads every policy Cloudflare sends for `/`, so the expected second policy no longer triggers the drift warning on every run (#198).
 - Faster page loads: four page scripts measured the page before it had painted, which forced an extra layout (123 ms on `/resources` in a mobile test); they now wait a frame, and so does the animated background. Resource library sections are laid out as they come near the screen (#205). In local mobile tests `/resources` goes from 237 ms to about 100 ms of blocking time.
 - Home page: Cloudflare's bot-detection script is no longer blocked by our CSP. The middleware put the per-response nonce in the first policy only, and `/` is sent with two; it now goes in every one.
+- PostHog is now our own bundle with only the features in use: page views, clicks, heatmaps, errors and cookieless mode for Europe (#203). It is 96 KB gzipped instead of 119 KB, comes from `/js/`, and no longer pulls in `dead-clicks-autocapture.js`, which heatmaps loaded whatever the dead-click setting said (#200). Heatmaps no longer mark dead clicks. To upgrade, change the version in `tools/posthog/package.json` and run `tools/posthog/build.mjs`.
 
 ## 2026-12-23
 

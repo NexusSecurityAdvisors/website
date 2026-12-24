@@ -1,0 +1,10 @@
+{
+  "name": "nexus-posthog-bundle",
+  "private": true,
+  "description": "Build-time tool: bundle only the PostHog features this site uses (tools/posthog/build.mjs).",
+  "type": "module",
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "posthog-js": "1.467.12"
+  }
+}

@@ -1,7 +1,6 @@
-!function(t,e){var o,n,p,r;e.__SV||(window.posthog && window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}p||((p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/1.467.12/array.js",p.onerror=function(){p=null},(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r));var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="Wc Gc Qc Zc Xc init Ih Mh xh Ch Ah Nu Th Fh wh jh Bh zh Hh Uh Wh capture getExtension Eh dr Zh calculateEventProperties Gh register register_once register_for_session unregister unregister_for_session Yh Sh Jh getFeatureFlag getFeatureFlagPayload getFeatureFlagResult getAllFeatureFlags isFeatureEnabled reloadFeatureFlags updateFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSurveysLoaded onSessionId getSurveys getActiveMatchingSurveys onActiveMatchingSurveysChanged renderSurvey displaySurvey cancelPendingSurvey canRenderSurvey canRenderSurveyAsync td identify setPersonProperties unsetPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset ed shutdown setIdentity clearIdentity get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException addExceptionStep captureLog startExceptionAutocapture stopExceptionAutocapture loadToolbar get_property getSessionProperty Kh Lh createPersonProfile setInternalOrTestUser Xh ih th opt_in_capturing opt_out_capturing eh has_opted_in_capturing has_opted_out_capturing get_explicit_consent_status is_capturing clear_opt_in_out_capturing Oh debug qu Os getPageViewId captureTraceFeedback captureTraceMetric mh".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
 // Only production sends analytics. Cloudflare preview builds (*.pages.dev) and local previews
-// skip PostHog and HubSpot so they don't pollute reports. The posthog stub above stays defined,
-// so page scripts can call it safely; nothing is sent. Lead-source attribution below still runs.
+// skip PostHog and HubSpot so they don't pollute reports. Page scripts only push to window.__nsaq, which is
+// then a no-op; nothing is sent. Lead-source attribution below still runs.
 var NSA_PROD=/^(www\.)?nexussecurityadvisors\.com$/.test(location.hostname);
 // Privacy (infra#37). Visitors in Europe (EU/EEA, UK, Switzerland) get cookieless analytics: PostHog
 // runs in cookieless mode (nothing stored on the device; PostHog counts visitors with a daily-salted
@@ -25,18 +24,23 @@ else{
 // Start PostHog and HubSpot after the page has loaded and the main thread is idle (3 s cap), so their
 // scripts never compete with first paint or the first tap (PageSpeed: unused/duplicated/legacy JS,
 // forced reflow, long tasks). Page events queued in window.__nsaq meanwhile are sent when it starts.
+// PostHog is our own bundle with only the features in use (tools/posthog, #203), served from this site.
 var NSA_START=function(){
+var ph=document.createElement('script');ph.async=true;ph.src='/js/posthog-2329413b91.js';
+ph.onload=function(){
+var posthog=window.posthog=window.nsaPosthog.posthog;
 posthog.init('phc_DuzGMcGgYX9NfaIQr0gtNWEDi2dmQr5kZr4CwxgUJA2', {
 api_host: '/r7', // first-party relay (functions/r7), so ad blockers don't drop events
 ui_host: 'https://us.posthog.com',
 defaults: '2026-05-30',
 person_profiles: 'identified_only', // or 'always' to create profiles for anonymous users as well
 respect_dnt: true, // honour Do Not Track
-disable_surveys: true, // no PostHog surveys on this site; skips surveys.js (PageSpeed: duplicated + unused JS)
+disable_surveys: true, // no PostHog surveys on this site; not in the bundle
 advanced_disable_feature_flags: true, // no flags or experiments in this project; skips the /flags call and flag code (#133)
-capture_dead_clicks: false, // ~1 event a week; skips dead-clicks-autocapture.js (#133)
-capture_performance: { web_vitals: false }, // real-user web vitals off; skips web-vitals-with-attribution.js and its polyfills (PageSpeed: legacy JS, #133)
+capture_dead_clicks: false, // ~1 event a week; not in the bundle, so heatmaps cannot load it either (#133, #200)
+capture_performance: { web_vitals: false }, // real-user web vitals off; not in the bundle (#133)
 cookieless_mode: NSA_EU ? 'always' : 'never', // Europe: no cookies or local/session storage; needs "Cookieless server hash mode" on in the PostHog project
+extensionClasses: window.nsaPosthog.extensions, // the bundle has no default features; these are the ones we ship
 disable_session_recording: true, // no session recording for anyone, whatever the PostHog project setting says
 })
 // Internal traffic: open any page once with ?internal=1 in each of your own browsers to tag them
@@ -47,6 +51,8 @@ disable_session_recording: true, // no session recording for anyone, whatever th
 // Send anything queued, then route later pushes straight to PostHog.
 ;(function(){var q=window.__nsaq||[];window.__nsaq={push:function(e){try{posthog.capture(e[0],e[1])}catch(x){}}};
  for(var i=0;i<q.length;i++)window.__nsaq.push(q[i]);})();
+};
+document.head.appendChild(ph);
 // HubSpot tracking sets cookies, so it loads outside Europe only.
 if(!NSA_EU)(function(){var s=document.createElement('script');s.id='hs-script-loader';s.async=true;s.defer=true;s.src='https://js-na2.hs-scripts.com/247780434.js';document.head.appendChild(s);})();
 };
