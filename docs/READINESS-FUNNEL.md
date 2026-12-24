@@ -14,6 +14,8 @@ Inspect `readiness_check_load_failed` and `readiness_check_blocked` separately. 
 
 Zero starts does not by itself identify a UX defect. Check question-bank failures, blocked starts, analytics opt-out/ad blockers, and whether the current script is deployed before interpreting the funnel. Local tests verify event emission, not delivery to PostHog.
 
+**Automated visits.** Email security tools open links in a headless browser, and those visits run our analytics. They show as desktop Chrome with a viewport exactly equal to the full screen (1920x1080), mostly direct, mostly 0 to 30 seconds long and from cloud-hosting cities. Between 2026-11-16 and 2026-12-24 they were 26 of 34 page views on this page, which is what made #169 look like 17 visitors who never started. Some also click Start without choosing a checklist, so a lone `readiness_check_blocked` with `track_required` can be a scanner. The saved PostHog insight "Readiness Check funnel: viewed, started, answered (real visitors, 90d)" excludes that signature and internal visits; use it, not raw page views. A real visitor in a full-screen (F11) window is excluded too, which is rare enough to accept.
+
 After deployment, verify a tagged internal test visit in PostHog, save the funnel, and record the deployment date and result in #169. Keep that issue open until the saved insight and observed events satisfy its acceptance criteria. Do not submit a real lead merely to test the started and answered steps.
 
 Entry links: `/readiness-check?track=<id>` pre-selects a checklist, and `readiness_check_loaded` then carries `preset: <id>`. Break loads down by `preset` and by `$referrer` to see which pages send visitors in (Regulatory Watch links to `cmmc`, `hipaa` and `aigov`).
