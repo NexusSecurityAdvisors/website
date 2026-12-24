@@ -520,3 +520,5 @@ html,body{margin:0;background:#0E131A}
 .s-eee3f850:is(#_#_#_,*){margin-top:20px}
 .s-f3a422ee:is(#_#_#_,*){margin:0 0 8px 0}
 .s-f4a584a1:is(#_#_#_,*){margin-top:14px;max-width:340px}
+/* Phones: bring the first choice above the fold and Start within one scroll (#169) */
+@media(max-width:600px){#nsa .rhero{padding:28px 0 46px}#nsa .rhero h1{margin-top:12px}#nsa .rhero .lead{font-size:16px;line-height:1.5;margin-bottom:0}#nsa #rc .rc-track{padding:9px 12px;line-height:1.4}#nsa #rc .navbtns{margin-top:16px}}
