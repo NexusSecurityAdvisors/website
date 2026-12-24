@@ -82,6 +82,10 @@ export async function onRequestPost(context) {
   };
   if (!contact.name || !contact.company || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact.email)) return json({ error: "invalid", field: "contact" }, 400);
   if (body.consent !== true) return json({ error: "invalid", field: "consent" }, 400);
+  // Lead attribution (UTM source/medium/campaign), same character set and length as analytics.js keeps.
+  const a = body.attr && typeof body.attr === "object" ? body.attr : {};
+  const tag = (v) => String(v || "").replace(/[^\w.\-+ /:@]/g, "").trim().slice(0, 100);
+  contact.attr = { src: tag(a.src), med: tag(a.med), cmp: tag(a.cmp) };
 
   // ---- 3. anti-bot: honeypot + minimum fill time. Pretend success so bots learn nothing.
   const score = scoreIt(track, answers);
@@ -216,7 +220,8 @@ async function deliverLead(env, track, answers, score, report, contact) {
     if (kept === "none" && emailed !== "sent") console.log("lead_lost", track.title); // nothing else holds it
   }
   await phEvent(r.accepted ? "readiness_lead_delivered" : "readiness_lead_failed",
-    { track: track.framework, zoho_status: r.status, zoho_detail: r.accepted ? undefined : r.detail.startsWith("redirect:") ? r.detail : r.detail.split(":")[0], kept, emailed });
+    { track: track.framework, zoho_status: r.status, zoho_detail: r.accepted ? undefined : r.detail.startsWith("redirect:") ? r.detail : r.detail.split(":")[0], kept, emailed,
+      utm_source: contact.attr?.src || undefined, utm_campaign: contact.attr?.cmp || undefined });
 }
 
 function leadText(track, answers, score, report, contact) {
@@ -250,6 +255,8 @@ async function sendLead(env, track, contact, text) {
   add("LEADCF1", track.framework);
   add("LEADCF51", "on");
   add("Lead Status", "New Inquiry");
+  const at = contact.attr || {};
+  add("LEADCF3", at.src); add("LEADCF4", at.med); add("LEADCF5", at.cmp);
   const res = await fetch(ZOHO_URL, { method: "POST", body: f, redirect: "manual", headers: { "content-type": "application/x-www-form-urlencoded" }, signal: AbortSignal.timeout(15000) });
   const body = res.status >= 200 && res.status < 300 ? await res.text().catch(() => "") : "";
   return zohoResult(res.status, res.headers.get("location"), body);
