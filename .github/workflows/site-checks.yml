@@ -33,20 +33,28 @@ jobs:
         run: node --test tools/tests/readiness-funnel.test.cjs tools/tests/readiness-lead.test.cjs tools/tests/csp-nonce.test.cjs
 
   lighthouse:
-    name: Lighthouse
+    name: Lighthouse (${{ matrix.form }})
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { form: desktop, config: .lighthouserc.json }
+          - { form: mobile, config: .lighthouserc.mobile.json }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Run Lighthouse CI
-        run: npx -y @lhci/cli@0.15.1 autorun
+        env:
+          CONFIG: ${{ matrix.config }}
+        run: npx -y @lhci/cli@0.15.1 autorun --config="$CONFIG"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: lighthouse-reports
+          name: lighthouse-reports-${{ matrix.form }}
           path: .lighthouseci
           retention-days: 14

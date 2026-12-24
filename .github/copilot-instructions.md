@@ -56,7 +56,7 @@ python3 tools/check_site.py --live       # plus the production site
 python3 tools/check_readiness.py         # Readiness API probes (no lead, no Claude call)
 python3 tools/check_readiness.py --base http://localhost:8788 --local   # against wrangler pages dev
 python3 tools/check_dns.py               # DNS and email-authentication posture
-npx -y @lhci/cli@0.15.1 autorun          # Lighthouse; accessibility and SEO must stay >= 90
+npx -y @lhci/cli@0.15.1 autorun          # Lighthouse; Best Practices must be 100, accessibility and SEO >= 90
 ```
 
 There are no unit tests. Run `tools/check_site.py` before proposing any change to `site/`.
