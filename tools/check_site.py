@@ -228,15 +228,29 @@ def stamp_problems(site):
     return stamp(site, check=True)[0]
 
 
+def blocked_styles(policy, html):
+    """Hashes of inline <style> blocks in html that a single CSP policy does not allow."""
+    digests = ("'sha256-" + base64.b64encode(hashlib.sha256(css.encode("utf-8")).digest()).decode() + "'"
+               for css in re.findall(r"<style\b[^>]*>(.*?)</style>", html, re.IGNORECASE | re.S))
+    return [d for d in digests if d not in policy]
+
+
 def live_checks():
     want = headers_file()
     req = urllib.request.Request(f"https://{HOST}/", headers={"User-Agent": "nexus-site-monitor"})
     with urllib.request.urlopen(req, timeout=30) as r:
-        live = {k.lower(): v for k, v in r.headers.items()}  # HTTP header names are case-insensitive; Cloudflare Pages sends _headers rules in lowercase
+        # Header names are case-insensitive; a header sent more than once is joined, as browsers read it.
+        live = {k.lower(): ", ".join(r.headers.get_all(k)) for k in r.headers}
+        html = r.read().decode("utf-8")
     check_headers(live, "production /")
-    # functions/_middleware.js adds a per-request 'nonce-…' to script-src; ignore it when comparing.
-    strip_nonce = lambda csp: re.sub(r"'nonce-[^']*'\s*", "", csp or "")
-    if strip_nonce(live.get("content-security-policy")) != strip_nonce(want.get("content-security-policy")):
+    # Cloudflare sends the global CSP on "/" as well as the page's own, and browsers enforce both, so check
+    # each policy. Nonces (functions/_middleware.js) and per-page style hashes are left out of the comparison.
+    normalise = lambda csp: re.sub(r"\s*'(?:nonce|sha256)-[^']*'", "", csp)
+    policies = re.split(r",\s*(?=default-src )", live.get("content-security-policy", ""))
+    for policy in policies:
+        if blocked_styles(policy, html):
+            err("production /: a CSP policy blocks the page's critical CSS (its hash is missing from style-src)")
+    if any(normalise(p) != normalise(want.get("content-security-policy", "")) for p in policies):
         warnings.append("production CSP differs from site/_headers (deploy drift or edge rewrite)")
     if live.get("cross-origin-embedder-policy") != want.get("cross-origin-embedder-policy"):
         warnings.append("production COEP differs from site/_headers")

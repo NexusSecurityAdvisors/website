@@ -2,6 +2,10 @@
 
 ## 2026-12-23
 
+- Production monitor: the daily check now fails, and opens an issue, when any CSP policy sent with the home page blocks its inlined critical CSS. It reads every policy Cloudflare sends for `/`, so the expected second policy no longer triggers the drift warning on every run (#198).
+
+## 2026-12-23
+
 - Publications, about and home pages: Forbes count updated from 63 to 65 (11 bylined, 54 Expert Panel; 93 with Fast Company), checked against Dan's Forbes Councils member profile. Adds "Your AI Agents Have The Keys, But Who Signed Off On That?" (Dec 2026) and the "Digital Product Defaults" panel (Nov 2026). `check_site.py` now fails when the totals and the list disagree.
 - Fast Company count updated from 14 to 28 (1 bylined, 27 Executive Board panels), from the Executive Board site search. The 14 missing panels are listed on the publications page.
 - Structured data: Dan's Person node uses the `@id`, title, description and profile links shared with DanSorensen.info, and is defined on the about and publications pages, which only pointed to it before. The company node names him as founder through that `@id`.
