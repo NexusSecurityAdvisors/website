@@ -246,7 +246,7 @@ def live_checks():
     # Cloudflare sends the global CSP on "/" as well as the page's own, and browsers enforce both, so check
     # each policy. Nonces (functions/_middleware.js) and per-page style hashes are left out of the comparison.
     normalise = lambda csp: re.sub(r"\s*'(?:nonce|sha256)-[^']*'", "", csp)
-    policies = re.split(r",\s*(?=default-src )", live.get("content-security-policy", ""))
+    policies = [p.strip() for p in live.get("content-security-policy", "").split(",")]  # commas only separate policies
     for policy in policies:
         if blocked_styles(policy, html):
             err("production /: a CSP policy blocks the page's critical CSS (its hash is missing from style-src)")
