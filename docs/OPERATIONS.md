@@ -19,7 +19,7 @@ flowchart LR
 | Workflow | Runs | Checks |
 |---|---|---|
 | [Deploy Worker](../.github/workflows/deploy-worker.yml) | relevant push/PR; manual | Compiles Pages Functions and dry-runs the Worker build. Deploys `nexus-website` only on `main` outside PR events, using the `cloudflare` environment. Routes and bindings are defined in `wrangler.jsonc`. |
-| [Site checks](../.github/workflows/site-checks.yml) | push, PR | `tools/check_site.py`: required security headers, strict `script-src`, `frame-ancestors 'none'`, HSTS ≥ 180 days, no executable inline scripts, every internal link and asset resolves, sitemap ↔ pages, `security.txt` fields and expiry ([RFC 9116](https://www.rfc-editor.org/rfc/rfc9116)). Then [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci) on key pages (accessibility and SEO ≥ 90 must pass). |
+| [Site checks](../.github/workflows/site-checks.yml) | push, PR | `tools/check_site.py`: required security headers, strict `script-src`, `frame-ancestors 'none'`, HSTS ≥ 180 days, no executable inline scripts, every internal link and asset resolves, sitemap ↔ pages, `security.txt` fields and expiry ([RFC 9116](https://www.rfc-editor.org/rfc/rfc9116)). Then [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci) on key pages on desktop and mobile, served by `tools/serve.py` with the headers from `site/_headers` (both CSPs on `/`, as Cloudflare sends them). Best Practices must be 100, accessibility and SEO ≥ 90. |
 | [Production monitor](../.github/workflows/monitor.yml) | daily | Same header checks against the live site, CSP drift vs. `site/_headers`, TLS certificate ≥ 21 days, live `security.txt` expiry. Opens one issue on failure and closes it when healthy. |
 | [CodeQL](../.github/workflows/codeql.yml) | push, PR, weekly | JavaScript, Python (`tools/`) and workflow analysis |
 | [Workflow security](../.github/workflows/workflow-security.yml) | `.github/` changes, weekly | [zizmor](https://docs.zizmor.sh/) audit, results in code scanning |
@@ -37,7 +37,7 @@ All workflows start from `permissions: {}`, grant each job only what it needs, p
 ```bash
 python3 tools/check_site.py           # repository checks
 python3 tools/check_site.py --live    # plus the production site
-npx -y @lhci/cli@0.15.1 autorun       # Lighthouse (needs Chrome)
+npx -y @lhci/cli@0.15.1 autorun       # Lighthouse, desktop (needs Chrome); add --config=.lighthouserc.mobile.json for mobile
 ```
 
 ## Routine reminders
