@@ -1,9 +1,9 @@
 /**
- * POST /csp-report — receives CSP violation reports for the enforced policy (Cloudflare Pages Function)
+ * POST /csp-report — receives CSP violation reports for both policies (Cloudflare Pages Function)
  *
- * site/_headers points the enforced Content-Security-Policy at this endpoint (report-uri, and
- * report-to via the "csp" Reporting-Endpoints group). The Report-Only policy already reports
- * straight to PostHog; until this function existed, enforced-policy reports got a 405 and were lost.
+ * site/_headers points the enforced and the Report-Only Content-Security-Policy at this endpoint
+ * (report-uri, and report-to via the "csp" Reporting-Endpoints group), so browsers never send reports
+ * to PostHog directly.
  *
  * Accepts both browser formats:
  *   - application/csp-report    legacy report-uri: { "csp-report": { "document-uri": ..., ... } }
@@ -11,15 +11,15 @@
  *
  * Each report is reduced to the fields needed to fix the policy. URLs lose their query string and
  * fragment, so tokens, emails or form values in a visitor's URL never leave the edge. The cleaned
- * reports go to PostHog's CSP endpoint tagged v=enforce-1, which records them as $csp_violation
- * events alongside the Report-Only ones (tagged v=ro-1).
+ * reports go to PostHog's CSP endpoint tagged v=enforce-1 or v=ro-1 (by disposition), which records
+ * them as $csp_violation events. The visitor's IP address is not forwarded.
  *
  * The endpoint always answers 204 for a well-formed POST, so it reveals nothing to a caller.
  * Limits: 64 KB body, 20 reports per request, 512 characters per field. The zone's rate-limiting
  * rule and the WAF exception in custom rule 1 (POST to www /csp-report only) still apply.
  */
 const POSTHOG_REPORT_URL =
-  "https://us.i.posthog.com/report/?token=phc_DuzGMcGgYX9NfaIQr0gtNWEDi2dmQr5kZr4CwxgUJA2&v=enforce-1";
+  "https://us.i.posthog.com/report/?token=phc_DuzGMcGgYX9NfaIQr0gtNWEDi2dmQr5kZr4CwxgUJA2&v=";
 const MAX_BODY = 64 * 1024;
 const MAX_REPORTS = 20;
 const MAX_FIELD = 512;
@@ -66,21 +66,22 @@ export async function onRequest(context) {
     return new Response("Bad request", { status: 400 });
   }
 
+  // Legacy reports may omit "disposition"; the Report-Only policy marks its report-uri with ?p=ro.
+  const fallback = new URL(request.url).searchParams.get("p") === "ro" ? "report" : "enforce";
   const reports = extract(payload).slice(0, MAX_REPORTS).map(clean).filter(Boolean);
-  if (reports.length) {
+  for (const tag of ["enforce-1", "ro-1"]) {
+    const group = reports.filter((r) => ((r.disposition || fallback) === "report") === (tag === "ro-1"));
+    if (!group.length) continue;
     const body = JSON.stringify(
-      reports.map((r) => ({ type: "csp-violation", age: 0, url: r.documentURL || "", body: r }))
+      group.map((r) => ({ type: "csp-violation", age: 0, url: r.documentURL || "", body: r }))
     );
     context.waitUntil(
-      fetch(POSTHOG_REPORT_URL, {
+      fetch(POSTHOG_REPORT_URL + tag, {
         method: "POST",
-        // PostHog silently drops reports that arrive without the browser's User-Agent, and it needs
-        // the visitor IP for geo enrichment (the project discards the raw IP after lookup), the same
-        // way the /r7 relay forwards it.
+        // PostHog silently drops reports that arrive without the browser's User-Agent.
         headers: {
           "content-type": "application/reports+json",
           "user-agent": request.headers.get("user-agent") || "nexus-csp-report-relay",
-          "x-forwarded-for": request.headers.get("cf-connecting-ip") || "",
         },
         body,
       })

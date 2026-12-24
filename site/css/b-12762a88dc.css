@@ -353,7 +353,7 @@
 @media(max-width:960px){#nsa .apd{grid-template-columns:1fr}#nsa .apx,#nsa .simgrid{grid-template-columns:1fr}}
 @media(max-width:600px){#nsa .alinks,#nsa .kpis{grid-template-columns:1fr}#nsa .apd{padding:20px}}
 /* reveal */
-#nsa.js .rv{transform:translateY(8px);transition:transform .45s ease}
+#nsa.js .rv{transform:translateY(8px)}
 #nsa.js .rv.in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){#nsa *{animation:none!important;transition:none!important}#nsa.js .rv{opacity:1;transform:none}#nsa .track{flex-wrap:wrap;width:auto}}
 @media(prefers-reduced-motion:no-preference){#nsa{scroll-behavior:smooth}}
@@ -541,3 +541,11 @@ html,body{margin:0;background:#0E131A}
 #nsa button.btn{font-family:inherit;cursor:pointer;border:0}
 #nsa button.btn.ghost{border:1px solid rgba(243,245,247,.55)}
 @media print{#nsa .bar,#nsa .cta,#nsa footer,#nsa .tbtns,#nsa .rhero canvas{display:none}}
+/* Accessibility fixes, December 2026 */
+#nsa.js .rv.in{transition:transform .45s ease}
+#nsa .dot{animation-iteration-count:2}
+#nsa .totop:focus-visible{opacity:1;pointer-events:auto}
+#nsa .dd.shut .ddm{opacity:0;visibility:hidden}
+#nsa [tabindex="-1"]:focus{outline:0}
+@media(max-width:410px){#nsa .nav{gap:8px;padding:14px 12px}#nsa .bar .logo img{height:32px}#nsa .navr{gap:8px}#nsa .navr .btn.sm{padding:10px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){#nsa.js .rv.in{transition:none!important}}

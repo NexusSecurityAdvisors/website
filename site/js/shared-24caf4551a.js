@@ -17,12 +17,13 @@
       function step(t){if(!t0)t0=t;var p=Math.min((t-t0)/1400,1);b.textContent=Math.round(end*(1-Math.pow(1-p,3)))+suf;if(p<1)requestAnimationFrame(step);}requestAnimationFrame(step);})},{threshold:.6});
     nums.forEach(function(n){so.observe(n);});
   }
+  function later(f){requestAnimationFrame(function(){setTimeout(f,0);});} // after first paint, so reading sizes forces no layout
   // scroll progress, back-to-top, approach line
   var prog=root.querySelector('.prog'),top=root.querySelector('.totop'),steps=root.querySelector('.steps');
   function onScroll(){var d=document.documentElement,max=d.scrollHeight-d.clientHeight,y=window.pageYOffset||d.scrollTop;
     if(prog)prog.style.width=(max>0?y/max*100:0)+'%';if(top)top.classList.toggle('on',y>700);
     if(steps){var r=steps.getBoundingClientRect(),vh=window.innerHeight,p=Math.max(0,Math.min(1,(vh*0.85-r.top)/(r.height+vh*0.35)));steps.style.setProperty('--p',(p*100).toFixed(1)+'%');}}
-  window.addEventListener('scroll',onScroll,{passive:true});requestAnimationFrame(onScroll); // first read waits a frame: no forced layout during startup (PageSpeed: forced reflow)
+  window.addEventListener('scroll',onScroll,{passive:true});later(onScroll);
   // spotlight follow
   root.addEventListener('pointermove',function(e){var t=e.target.closest&&e.target.closest('.spot');if(!t)return;var r=t.getBoundingClientRect();t.style.setProperty('--mx',(e.clientX-r.left)+'px');t.style.setProperty('--my',(e.clientY-r.top)+'px');});
   // risk matrix
@@ -99,24 +100,30 @@
     root.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-scn]');if(!t)return;var k=t.getAttribute('data-scn');if(!SC[k])return;pickS(k);if(t.tagName==='BUTTON'){var sim=document.getElementById('sim');sim.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});}});
     var hs=((location.hash||'').match(/^#lab-([a-z]+)$/)||[])[1];pickS(SC[hs]?hs:'ransom');if(SC[hs]){var lb=document.getElementById('lab');if(lb)setTimeout(function(){lb.scrollIntoView({block:'start'})},60);}
   }
+  // framework ticker: a pause button (WCAG 2.2.2)
+  var tk=root.querySelector('.ticker');
+  if(tk&&!reduce){var tb=document.createElement('button');tb.type='button';tb.className='tkb';tb.textContent='Pause scrolling';
+    tb.addEventListener('click',function(){var p=tk.classList.toggle('paused');tb.textContent=p?'Resume scrolling':'Pause scrolling';});tk.parentNode.insertBefore(tb,tk.nextSibling);}
   // network canvas
   var c=document.getElementById('net'); if(!c||!c.getContext) return;
   var x=c.getContext('2d'),W,H,pts=[],dpr=Math.min(window.devicePixelRatio||1,2),mouse={x:-999,y:-999},run=true;
   function size(){var r=c.getBoundingClientRect();W=r.width;H=r.height;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);
     var n=Math.round(Math.min(130,Math.max(45,W*H/8500)));pts=[];for(var i=0;i<n;i++){pts.push({x:W*(.25+Math.random()*.75),y:Math.random()*H,vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35,r:Math.random()*1.6+.6});}}
+  // Motion stops 5 s after load (WCAG 2.2.2), which also frees the main thread.
+  function moving(){return !reduce&&performance.now()<5000;}
   function draw(){x.clearRect(0,0,W,H);var max=150;
     for(var i=0;i<pts.length;i++){var p=pts[i];
-      if(!reduce){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;}
+      if(moving()){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;}
       for(var j=i+1;j<pts.length;j++){var q=pts[j],dx=p.x-q.x,dy=p.y-q.y,d=Math.sqrt(dx*dx+dy*dy);
         if(d<max){x.strokeStyle='rgba(43,155,244,'+(0.7*(1-d/max)).toFixed(3)+')';x.lineWidth=.7;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.stroke();}}
       var md=Math.hypot(p.x-mouse.x,p.y-mouse.y);
       if(md<160){x.strokeStyle='rgba(201,204,207,'+(0.5*(1-md/160)).toFixed(3)+')';x.beginPath();x.moveTo(p.x,p.y);x.lineTo(mouse.x,mouse.y);x.stroke();}
       x.fillStyle='rgba(220,236,255,.9)';x.shadowColor='#2B9BF4';x.shadowBlur=8;x.beginPath();x.arc(p.x,p.y,p.r,0,6.283);x.fill();x.shadowBlur=0;}
-    if(run&&!reduce)requestAnimationFrame(draw);}
-  requestAnimationFrame(function(){size();draw();});
-  window.addEventListener('resize',function(){size();if(reduce)draw();});
+    if(run&&moving())requestAnimationFrame(draw);}
+  later(function(){size();draw();});
+  window.addEventListener('resize',function(){size();if(!run||!moving())draw();});
   var hero=c.parentNode;
   hero.addEventListener('mousemove',function(e){var r=c.getBoundingClientRect();mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top;});
   hero.addEventListener('mouseleave',function(){mouse.x=mouse.y=-999;});
-  if('IntersectionObserver' in window){new IntersectionObserver(function(es){var v=es[0].isIntersecting;if(v&&!run){run=true;if(!reduce)requestAnimationFrame(draw);}run=v;}).observe(hero);}
+  if('IntersectionObserver' in window){new IntersectionObserver(function(es){var v=es[0].isIntersecting;if(v&&!run){run=true;if(moving())requestAnimationFrame(draw);}run=v;}).observe(hero);}
 })();

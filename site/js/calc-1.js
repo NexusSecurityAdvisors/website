@@ -8,7 +8,7 @@ function run(){
  var revenue=rev*days,payroll=staff*cost*days*0.6,total=revenue+payroll+rec;
  $('r-rev').textContent=fmt(revenue);$('r-pay').textContent=fmt(payroll);$('r-rec').textContent=fmt(rec);
  $('r-total').textContent=fmt(total);$('r-day').textContent=fmt(days?total/days:0)+' per day';
- (window.__nsaq=window.__nsaq||[]).push(['calculator_used',{days:days}]);
+ (window.__nsaq=window.__nsaq||[]).push(['calculator_used']);
 }
 ['c-rev','c-staff','c-cost','c-days','c-rec'].forEach(function(id){var el=$(id);if(el){el.addEventListener('input',run)}});
 run();})();

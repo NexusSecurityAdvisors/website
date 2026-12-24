@@ -5,11 +5,12 @@ var NSA_PROD=/^(www\.)?nexussecurityadvisors\.com$/.test(location.hostname);
 // Privacy (infra#37). Visitors in Europe (EU/EEA, UK, Switzerland) get cookieless analytics: PostHog
 // runs in cookieless mode (nothing stored on the device; PostHog counts visitors with a daily-salted
 // server-side hash) and HubSpot's tracking code, which sets cookies, is not loaded. No consent banner is
-// needed for that. Region comes from the browser time zone, so nothing is sent to work it out.
+// needed for that. Region comes from the browser time zone (including EU
+// time zones outside Europe/*: Cyprus, Ceuta, Svalbard and the French overseas regions), so nothing is sent to work it out.
 // Anyone can turn analytics off: Global Privacy Control, Do Not Track, or the button on
 // /trust#privacy-choices, which saves that one choice in this browser. All three stop PostHog and HubSpot.
 var NSA_EU=(function(){try{var z=Intl.DateTimeFormat().resolvedOptions().timeZone||'';
- return /^Europe\//.test(z)||/^Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)$/.test(z)}catch(e){return false}})();
+ return /^Europe\//.test(z)||/^Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe|Faeroe|Jan_Mayen)$/.test(z)||/^(Asia\/(Nicosia|Famagusta)|Africa\/Ceuta|Arctic\/Longyearbyen|Indian\/(Reunion|Mayotte)|America\/(Martinique|Guadeloupe|Cayenne|Marigot))$/.test(z)}catch(e){return false}})();
 var NSA_DNT=(function(){try{return [navigator.doNotTrack,navigator.msDoNotTrack,window.doNotTrack].some(function(v){return v==='1'||v==='yes'})}catch(e){return false}})();
 var NSA_OFF=(function(){try{return navigator.globalPrivacyControl===true||NSA_DNT||localStorage.getItem('nsa_analytics')==='off'}catch(e){return false}})();
 // Europe or analytics off: remove HubSpot and PostHog cookies and storage left from an earlier visit.

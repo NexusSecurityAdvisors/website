@@ -24,6 +24,7 @@ Key facts:
 - [Ransomware decision drill](https://www.nexussecurityadvisors.com/cyber-drill): A free 90-second interactive exercise on first-hour incident decisions.
 - [Our approach and Risk Lab](https://www.nexussecurityadvisors.com/approach): Assess, prioritize on a 5x5 likelihood-by-impact scale, execute a 30/60/90-day plan, and prove progress.
 - [About Nexus and the founder](https://www.nexussecurityadvisors.com/about)
+- [Publications by Dan Sorensen](https://www.nexussecurityadvisors.com/publications): 65 Forbes and 28 Fast Company contributions.
 - [Request a consultation](https://www.nexussecurityadvisors.com/get-started)
 
 ## Guides
@@ -36,14 +37,20 @@ Key facts:
 
 ## Free tools and resources
 
-- [Free security readiness check](https://www.nexussecurityadvisors.com/readiness-check): Answer 8 questions for an instant readiness score for CMMC/NIST 800-171, HIPAA, SOC 2, cyber insurance or AI governance, with your top 3 priorities.
+- [Free security readiness check](https://www.nexussecurityadvisors.com/readiness-check): Answer 8 questions for an instant readiness score for CMMC/NIST 800-171, HIPAA, SOC 2, cyber insurance or AI governance; add contact details to see your top priorities.
+- [CMMC readiness check](https://www.nexussecurityadvisors.com/cmmc-readiness-check): Eight NIST SP 800-171 questions with the fix for each.
+- [HIPAA readiness check](https://www.nexussecurityadvisors.com/hipaa-readiness-check): Eight Security Rule questions with the fix for each.
+- [SOC 2 readiness check](https://www.nexussecurityadvisors.com/soc2-readiness-check): Eight pre-audit questions with the fix for each.
+- [Cyber insurance readiness check](https://www.nexussecurityadvisors.com/cyber-insurance-readiness-check): Eight questions on controls underwriters ask about.
+- [AI governance readiness check](https://www.nexussecurityadvisors.com/ai-governance-readiness-check): Eight questions based on NIST AI RMF, ISO/IEC 42001 and the EU AI Act.
+- [Secure website checklist](https://www.nexussecurityadvisors.com/secure-website): Set up, harden and verify a small-business website.
 - [Personal device and privacy security](https://www.nexussecurityadvisors.com/personal-security): Checklists for laptops, phones, home networks and identity, plus a BYOD policy template.
 - [Readiness checklists](https://www.nexussecurityadvisors.com/checklists): Interactive CMMC/NIST 800-171, HIPAA, SOC 2, cyber insurance, EU CRA, AI governance, and AI agent onboarding/offboarding self-checks.
 - [Tabletop exercise kit](https://www.nexussecurityadvisors.com/tabletop): Facilitator guide, roles and eight incident scenarios with injects.
 - [Resource library](https://www.nexussecurityadvisors.com/resources): 300+ curated free cybersecurity and AI security resources.
 - [Learning hub](https://www.nexussecurityadvisors.com/learn): Free cybersecurity and AI learning paths by role.
 - [Start your cyber career](https://www.nexussecurityadvisors.com/careers): Free paths for students, veterans and career changers.
-- [Quizzes and monthly challenge](https://www.nexussecurityadvisors.com/challenges)
+- [Quizzes and challenges](https://www.nexussecurityadvisors.com/challenges)
 - [Open-source toolkits on GitHub](https://github.com/NexusSecurityAdvisors)
 
 ## Optional
