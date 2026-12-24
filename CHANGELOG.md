@@ -3,6 +3,7 @@
 ## 2026-12-23
 
 - PostHog session recording is now off for every visitor, not only those in Europe. Page analytics, HubSpot, cookieless mode for Europe and the opt-outs are unchanged. The privacy notice on `/trust` says so and is re-dated.
+- Do Not Track now stops HubSpot's tracking code as well as PostHog, the same as Global Privacy Control. `/trust` says the site honors both, but with Do Not Track on HubSpot still loaded and set its cookies. The privacy-choices button says when Do Not Track has turned analytics off.
 
 ## 2026-12-17
 

@@ -7,11 +7,12 @@ var NSA_PROD=/^(www\.)?nexussecurityadvisors\.com$/.test(location.hostname);
 // runs in cookieless mode (nothing stored on the device; PostHog counts visitors with a daily-salted
 // server-side hash) and HubSpot's tracking code, which sets cookies, is not loaded. No consent banner is
 // needed for that. Region comes from the browser time zone, so nothing is sent to work it out.
-// Anyone can turn analytics off: Global Privacy Control, Do Not Track (respect_dnt), or the button on
-// /trust#privacy-choices, which saves that one choice in this browser.
+// Anyone can turn analytics off: Global Privacy Control, Do Not Track, or the button on
+// /trust#privacy-choices, which saves that one choice in this browser. All three stop PostHog and HubSpot.
 var NSA_EU=(function(){try{var z=Intl.DateTimeFormat().resolvedOptions().timeZone||'';
  return /^Europe\//.test(z)||/^Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)$/.test(z)}catch(e){return false}})();
-var NSA_OFF=(function(){try{return navigator.globalPrivacyControl===true||localStorage.getItem('nsa_analytics')==='off'}catch(e){return false}})();
+var NSA_DNT=(function(){try{return [navigator.doNotTrack,navigator.msDoNotTrack,window.doNotTrack].some(function(v){return v==='1'||v==='yes'})}catch(e){return false}})();
+var NSA_OFF=(function(){try{return navigator.globalPrivacyControl===true||NSA_DNT||localStorage.getItem('nsa_analytics')==='off'}catch(e){return false}})();
 // Europe or analytics off: remove HubSpot and PostHog cookies and storage left from an earlier visit.
 if(NSA_EU||NSA_OFF)(function(){try{
  document.cookie.split(';').forEach(function(c){var n=c.split('=')[0].trim();
@@ -101,9 +102,9 @@ window.nsaAttribution=function(){try{var s=JSON.parse(localStorage.getItem('nsa_
 // browser. The choice is the only thing saved, and only when the visitor asks for it.
 ;(function(){try{
  function label(){var b=document.querySelector('[data-analytics-toggle]'),st=document.querySelector('[data-analytics-status]');if(!b)return;
-  var gpc=navigator.globalPrivacyControl===true,off=gpc||localStorage.getItem('nsa_analytics')==='off';
-  b.textContent=off?'Turn analytics back on':'Turn off analytics in this browser';b.disabled=gpc;b.hidden=false;
-  if(st)st.textContent=gpc?'Your browser sends Global Privacy Control, so analytics is off.':off?'Analytics is off in this browser.':NSA_EU?'Cookieless analytics is on.':'Analytics is on.';}
+  var gpc=navigator.globalPrivacyControl===true,sig=gpc||NSA_DNT,off=sig||localStorage.getItem('nsa_analytics')==='off';
+  b.textContent=off?'Turn analytics back on':'Turn off analytics in this browser';b.disabled=sig;b.hidden=false;
+  if(st)st.textContent=gpc?'Your browser sends Global Privacy Control, so analytics is off.':NSA_DNT?'Your browser sends Do Not Track, so analytics is off.':off?'Analytics is off in this browser.':NSA_EU?'Cookieless analytics is on.':'Analytics is on.';}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',label);else label();
  document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('[data-analytics-toggle]');if(!b)return;
   try{if(localStorage.getItem('nsa_analytics')==='off'){localStorage.removeItem('nsa_analytics');}
