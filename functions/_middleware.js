@@ -31,9 +31,11 @@ export async function onRequest(context) {
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
-// Insert 'nonce-…' at the start of the script-src directive (not script-src-elem/-attr).
+// Insert 'nonce-…' at the start of every script-src directive (not script-src-elem/-attr). The header
+// can hold several comma-joined policies ("/" gets two, see tools/critical/critical_css.mjs) and
+// browsers enforce all of them, so each one needs the nonce.
 export function addNonce(policy, nonce) {
-  return policy.replace(/(^|;\s*)script-src(\s)/, `$1script-src 'nonce-${nonce}'$2`);
+  return policy.replace(/(^|[;,]\s*)script-src(\s)/g, `$1script-src 'nonce-${nonce}'$2`);
 }
 
 function makeNonce() {
