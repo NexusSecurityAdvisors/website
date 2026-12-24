@@ -2,6 +2,9 @@
 
 ## 2026-12-23
 
+- Publications, about and home pages: Forbes count updated from 63 to 65 (11 bylined, 54 Expert Panel; 93 with Fast Company), checked against Dan's Forbes Councils member profile. Adds "Your AI Agents Have The Keys, But Who Signed Off On That?" (Dec 2026) and the "Digital Product Defaults" panel (Nov 2026). `check_site.py` now fails when the totals and the list disagree.
+- Fast Company count updated from 14 to 28 (1 bylined, 27 Executive Board panels), from the Executive Board site search. The 14 missing panels are listed on the publications page.
+- Structured data: Dan's Person node uses the `@id`, title, description and profile links shared with DanSorensen.info, and is defined on the about and publications pages, which only pointed to it before. The company node names him as founder through that `@id`.
 - PostHog session recording is now off for every visitor, not only those in Europe. Page analytics, HubSpot, cookieless mode for Europe and the opt-outs are unchanged. The privacy notice on `/trust` says so and is re-dated.
 
 ## 2026-12-17
