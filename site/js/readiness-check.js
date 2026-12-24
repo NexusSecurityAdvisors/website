@@ -60,6 +60,14 @@
     return { percent: pct, band: band };
   }
   $('rc-back2').addEventListener('click', function () { show(1); });
+  // UTM tags from this visit, else the first-touch source analytics.js kept (absent when analytics is off).
+  // Sent with the lead so Zoho shows which outreach or channel produced it, as the intake form does.
+  function rcAttr() {
+    try {
+      var q = new URLSearchParams(location.search), f = (window.nsaAttribution && window.nsaAttribution() || {}).first || {};
+      return { src: q.get('utm_source') || f.src || '', med: q.get('utm_medium') || f.med || '', cmp: q.get('utm_campaign') || f.cmp || '' };
+    } catch (e) { return {}; } // attribution must never block a lead
+  }
 
   $('rc-send').addEventListener('click', function () {
     var c = { name: $('rc-name').value.trim(), email: $('rc-email').value.trim(), company: $('rc-company').value.trim(), role: $('rc-role').value.trim(), size: $('rc-size').value, industry: $('rc-ind').value };
@@ -72,7 +80,7 @@
     event('readiness_check_submitted', { track: track });
     fetch('/api/readiness', {
       method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ track: track, answers: answers, contact: c, consent: true, hp: $('rc-hp').value, elapsed: Date.now() - t0, 'cf-turnstile-response': token })
+      body: JSON.stringify({ track: track, answers: answers, contact: c, attr: rcAttr(), consent: true, hp: $('rc-hp').value, elapsed: Date.now() - t0, 'cf-turnstile-response': token })
     // A non-JSON reply (for example an edge block page) is an HTTP failure, not a network error.
     }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, status: r.status, d: d || {} }; }, function () { return { ok: false, status: r.status, d: {} }; }); }).then(function (x) { rcTsReset();
       btn.disabled = false; btn.textContent = 'See my full report →';
