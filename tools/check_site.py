@@ -194,6 +194,9 @@ def repo_checks():
             rule = RULES.get(url) if url != "/404" else RULES.get("/*")
             if not rule or any(digest not in rule.get(n, "") for n in ("Content-Security-Policy", "Content-Security-Policy-Report-Only")):
                 err(f"{page.name}: critical CSS hash missing from its _headers CSP (run node tools/critical/critical_css.mjs site)")
+            # Cloudflare sends the global policy on "/" as well as the "/" rule's, and browsers enforce both.
+            if url == "/" and any(digest not in RULES["/*"].get(n, "") for n in ("Content-Security-Policy", "Content-Security-Policy-Report-Only")):
+                err("index.html: critical CSS hash missing from the global /* CSP (run node tools/critical/critical_css.mjs site)")
         if re.search(r"<[a-zA-Z][^>]*\sstyle\s*=", html):
             err(f"{page.name}: style= attribute found (style-src is 'self'; run tools/externalise_styles.py site)")
         for ref in re.findall(r'(?:href|src)="([^"]+)"', html):
