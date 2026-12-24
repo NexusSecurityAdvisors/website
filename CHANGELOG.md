@@ -6,6 +6,7 @@
 - Fast Company count updated from 14 to 28 (1 bylined, 27 Executive Board panels), from the Executive Board site search. The 14 missing panels are listed on the publications page.
 - Structured data: Dan's Person node uses the `@id`, title, description and profile links shared with DanSorensen.info, and is defined on the about and publications pages, which only pointed to it before. The company node names him as founder through that `@id`.
 - PostHog session recording is now off for every visitor, not only those in Europe. Page analytics, HubSpot, cookieless mode for Europe and the opt-outs are unchanged. The privacy notice on `/trust` says so and is re-dated.
+- Do Not Track now stops HubSpot's tracking code as well as PostHog, the same as Global Privacy Control. `/trust` says the site honors both, but with Do Not Track on HubSpot still loaded and set its cookies. The privacy-choices button says when Do Not Track has turned analytics off.
 
 ## 2026-12-17
 
