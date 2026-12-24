@@ -112,6 +112,15 @@ test("csp-report: tags reports by policy and never forwards the visitor's IP add
   }
 });
 
+test("analytics.js: addresses lose their query string and click IDs go; campaign tags stay", () => {
+  const src = fs.readFileSync(path.join(ROOT, "site/js/analytics.js"), "utf8");
+  const m = src.match(/var NSA_CLICK_ID=[\s\S]*?\n}\n/);
+  assert.ok(m && src.includes("before_send: function(ev){if(ev){nsaClean(ev.properties,0)"), "cleaner not wired in");
+  const clean = new Function(`${m[0]}return nsaClean`)();
+  assert.deepStrictEqual(clean({ $current_url: SITE + "/?email=a@b.c#x", $referrer: "https://x.example/p?q=1", gclid: "1", $initial_gclid: "1", utm_source: "news", $heatmap_data: { [SITE + "/a?t=1"]: [1], [SITE + "/a"]: [2] }, $elements_chain: 'a:href="/x?email=a@b.c"' }, 0),
+    { $current_url: SITE + "/", $referrer: "https://x.example/p", utm_source: "news", $heatmap_data: { [SITE + "/a"]: [2, 1] }, $elements_chain: 'a:href="/x"' });
+});
+
 test("analytics.js: every EU/EEA time zone gets cookieless mode; others do not", () => {
   const src = fs.readFileSync(path.join(ROOT, "site/js/analytics.js"), "utf8");
   const m = src.match(/var NSA_EU=(\(function\(\)\{[\s\S]*?\}\)\(\));/);
