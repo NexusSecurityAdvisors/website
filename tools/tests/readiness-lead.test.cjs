@@ -26,7 +26,7 @@ const contact = { name: "Pat Example", email: "pat@example.com", company: "Examp
 const score = { percent: 50, band: "Early", gapCount: 1 };
 const report = { summary: "Start with a risk analysis.", priorities: [{ title: "Risk analysis", why: "Required." }] };
 
-function run(zoho, env = {}) {
+function run(zoho, env = {}, who = contact) {
   const calls = [], logs = [], kv = {};
   const fetch = async (url, init) => {
     const host = new URL(url).host;
@@ -47,7 +47,7 @@ function run(zoho, env = {}) {
   });
   vm.runInContext(code + "\nthis.deliverLead = deliverLead; this.zohoResult = zohoResult;", ctx);
   const fullEnv = { RL: { put: async (k, v, o) => { kv[k] = { v, o }; } }, ...env };
-  return ctx.deliverLead(fullEnv, track, { q1: "yes" }, score, report, contact).then(() => {
+  return ctx.deliverLead(fullEnv, track, { q1: "yes" }, score, report, who).then(() => {
     const ph = calls.filter((c) => c.host === "us.i.posthog.com").map((c) => JSON.parse(c.init.body));
     const mail = calls.filter((c) => c.host === "api.zeptomail.com");
     const zohoForm = calls.find((c) => c.host === "crm.zoho.com");
@@ -126,6 +126,19 @@ test("Lead Source is a picklist value by default and overridable", async () => {
   assert.strictEqual(r.zohoForm.get("LEADCF1"), "HIPAA");
   r = await run({ status: 302, location: RET }, { READINESS_LEAD_SOURCE: "Readiness Check" });
   assert.strictEqual(r.zohoForm.get("Lead Source"), "Readiness Check");
+});
+
+test("UTM attribution reaches the Zoho lead and the PostHog event; absent tags send nothing", async () => {
+  let r = await run({ status: 302, location: RET }, {}, { ...contact, attr: { src: "zoho", med: "email", cmp: "hipaa-q1" } });
+  assert.strictEqual(r.zohoForm.get("LEADCF3"), "zoho");
+  assert.strictEqual(r.zohoForm.get("LEADCF4"), "email");
+  assert.strictEqual(r.zohoForm.get("LEADCF5"), "hipaa-q1");
+  assert.strictEqual(r.ph[0].properties.utm_campaign, "hipaa-q1");
+  r = await run({ status: 302, location: RET }, {}, { ...contact, attr: { src: "", med: "", cmp: "" } });
+  assert.ok(!r.zohoForm.has("LEADCF3") && !r.zohoForm.has("LEADCF5"));
+  r = await run({ status: 302, location: RET });
+  assert.ok(!r.zohoForm.has("LEADCF3"));
+  assert.strictEqual(r.ph[0].properties.utm_source, undefined);
 });
 
 test("LEAD_SINK=off sends nothing", async () => {
