@@ -13,8 +13,9 @@
  *      Cloudflare rejects _headers lines over 2,000 characters, so the hashes cannot all go in the
  *      global /* rule. Instead the script writes a generated section at the end of site/_headers
  *      with one rule per page path: it detaches both global CSP headers and sets them again with
- *      that page's hash only. The global /* CSP keeps only the 404 page's hash, because the 404
- *      page is served for any unknown path.
+ *      that page's hash only. The global /* CSP keeps two hashes: the 404 page's, because that page
+ *      is served for any unknown path, and the home page's, because Cloudflare does not apply the
+ *      detach for the bare "/" rule. It sends both policies there and browsers enforce both (#152).
  * The script is idempotent: it first restores each page to its pre-critical form.
  * tools/check_site.py fails on a <style> block without data-critical or whose hash is not in style-src.
  */
@@ -81,9 +82,9 @@ for (const name of ["Content-Security-Policy", "Content-Security-Policy-Report-O
   base[name] = strip(m[1]);
 }
 const withHash = (v, h) => (h ? v.replace("style-src 'self'", `style-src 'self' ${h}`) : v);
-const notFound = perPage.find(([u]) => u === "/404");
+const globalHashes = ["/404", "/"].map((p) => perPage.find(([u]) => u === p)?.[1]).filter(Boolean).join(" ");
 for (const name of Object.keys(base)) {
-  hdr = hdr.replace(new RegExp(`^  ${name}: .+$`, "m"), `  ${name}: ${withHash(base[name], notFound && notFound[1])}`);
+  hdr = hdr.replace(new RegExp(`^  ${name}: .+$`, "m"), `  ${name}: ${withHash(base[name], globalHashes)}`);
 }
 const rules = perPage.filter(([u]) => u !== "/404").map(([u, h]) =>
   [u, ...Object.keys(base).map((n) => `  ! ${n}`), ...Object.keys(base).map((n) => `  ${n}: ${withHash(base[n], h)}`)].join("\n"));
