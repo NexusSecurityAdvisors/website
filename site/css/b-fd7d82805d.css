@@ -551,3 +551,7 @@ html,body{margin:0;background:#0E131A}
 .s-eee3f850:is(#_#_#_,*){margin-top:20px}
 .s-f3a422ee:is(#_#_#_,*){margin:0 0 8px 0}
 .s-f4a584a1:is(#_#_#_,*){margin-top:14px;max-width:340px}
+/* Library sections render as they come near the screen: about 4,000 elements otherwise lay out up front (#205) */
+#nsa .rsec{content-visibility:auto;contain-intrinsic-size:auto 440px}
+@media(max-width:600px){#nsa .rsec{contain-intrinsic-size:auto 298px}}
+@media print{#nsa .rsec{content-visibility:visible}}

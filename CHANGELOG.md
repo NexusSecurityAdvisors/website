@@ -6,6 +6,7 @@
 - Home page: the browser was blocking the inlined critical CSS again. Cloudflare sends the global CSP on `/` along with the page's own, and browsers enforce both; #152 added the home hash to the global rule by hand, and the next regeneration (#193) dropped it. `critical_css.mjs` now writes it, and `check_site.py` fails if it is missing.
 - PostHog loads from a pinned version (`/r7/static/1.467.12/array.js`), which the relay caches for a year, instead of the moving one-day file. To upgrade, change the version in `tools/analytics.js`, copy it to `site/js/`, and run `stamp_assets.py`.
 - Production monitor: the daily check now fails, and opens an issue, when any CSP policy sent with the home page blocks its inlined critical CSS. It reads every policy Cloudflare sends for `/`, so the expected second policy no longer triggers the drift warning on every run (#198).
+- Faster page loads: four page scripts measured the page before it had painted, which forced an extra layout (123 ms on `/resources` in a mobile test); they now wait a frame, and so does the animated background. Resource library sections are laid out as they come near the screen (#205). In local mobile tests `/resources` goes from 237 ms to about 100 ms of blocking time.
 - Home page: Cloudflare's bot-detection script is no longer blocked by our CSP. The middleware put the per-response nonce in the first policy only, and `/` is sent with two; it now goes in every one.
 
 ## 2026-12-23
