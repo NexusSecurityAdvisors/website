@@ -5,11 +5,12 @@ var NSA_PROD=/^(www\.)?nexussecurityadvisors\.com$/.test(location.hostname);
 // Privacy (infra#37). Visitors in Europe (EU/EEA, UK, Switzerland) get cookieless analytics: PostHog
 // runs in cookieless mode (nothing stored on the device; PostHog counts visitors with a daily-salted
 // server-side hash) and HubSpot's tracking code, which sets cookies, is not loaded. No consent banner is
-// needed for that. Region comes from the browser time zone, so nothing is sent to work it out.
+// needed for that. Region comes from the browser time zone (including EU
+// time zones outside Europe/*: Cyprus, Ceuta, Svalbard and the French overseas regions), so nothing is sent to work it out.
 // Anyone can turn analytics off: Global Privacy Control, Do Not Track, or the button on
 // /trust#privacy-choices, which saves that one choice in this browser. All three stop PostHog and HubSpot.
 var NSA_EU=(function(){try{var z=Intl.DateTimeFormat().resolvedOptions().timeZone||'';
- return /^Europe\//.test(z)||/^Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe)$/.test(z)}catch(e){return false}})();
+ return /^Europe\//.test(z)||/^Atlantic\/(Reykjavik|Canary|Madeira|Azores|Faroe|Faeroe|Jan_Mayen)$/.test(z)||/^(Asia\/(Nicosia|Famagusta)|Africa\/Ceuta|Arctic\/Longyearbyen|Indian\/(Reunion|Mayotte)|America\/(Martinique|Guadeloupe|Cayenne|Marigot))$/.test(z)}catch(e){return false}})();
 var NSA_DNT=(function(){try{return [navigator.doNotTrack,navigator.msDoNotTrack,window.doNotTrack].some(function(v){return v==='1'||v==='yes'})}catch(e){return false}})();
 var NSA_OFF=(function(){try{return navigator.globalPrivacyControl===true||NSA_DNT||localStorage.getItem('nsa_analytics')==='off'}catch(e){return false}})();
 // Europe or analytics off: remove HubSpot and PostHog cookies and storage left from an earlier visit.
@@ -25,6 +26,21 @@ else{
 // scripts never compete with first paint or the first tap (PageSpeed: unused/duplicated/legacy JS,
 // forced reflow, long tasks). Page events queued in window.__nsaq meanwhile are sent when it starts.
 // PostHog is our own bundle with only the features in use (tools/posthog, #203), served from this site.
+// Page addresses and referrers go to PostHog without their query string or fragment, and ad click IDs are
+// dropped, so nothing a visitor or a link puts after the "?" reaches it. Campaign tags (utm_*) are kept.
+var NSA_CLICK_ID=/^\$?(initial_|session_entry_)?(gclid|gclsrc|gbraid|wbraid|dclid|gad_source|fbclid|msclkid|twclid|li_fat_id|igshid|ttclid|rdt_cid|epik|qclid|sccid|irclid|_kx|mc_cid|oppref|bfcid)$/;
+function nsaClean(o,depth){
+ if(!o||typeof o!=='object'||depth>6)return o;
+ Object.keys(o).forEach(function(k){
+  var v=o[k],bare=/^https?:\/\//i.test(k)?k.split(/[?#]/)[0]:k;
+  if(bare!==k){delete o[k];o[bare]=Array.isArray(v)&&Array.isArray(o[bare])?o[bare].concat(v):v;return} // heatmap data is keyed by page address
+  if(NSA_CLICK_ID.test(k))delete o[k];
+  else if(k==='$elements_chain'&&typeof v==='string')o[k]=v.replace(/(href="[^"?#]*)[?#][^"]*/g,'$1');
+  else if(typeof v==='string'){if(/^https?:\/\//i.test(v))o[k]=v.split(/[?#]/)[0]}
+  else nsaClean(v,depth+1);
+ });
+ return o;
+}
 var NSA_START=function(){
 var ph=document.createElement('script');ph.async=true;ph.src='/js/posthog-2329413b91.js';
 ph.onload=function(){
@@ -34,6 +50,7 @@ api_host: '/r7', // first-party relay (functions/r7), so ad blockers don't drop 
 ui_host: 'https://us.posthog.com',
 defaults: '2026-05-30',
 person_profiles: 'identified_only', // or 'always' to create profiles for anonymous users as well
+before_send: function(ev){if(ev){nsaClean(ev.properties,0);nsaClean(ev.$set,0);nsaClean(ev.$set_once,0)}return ev},
 respect_dnt: true, // honour Do Not Track
 disable_surveys: true, // no PostHog surveys on this site; not in the bundle
 advanced_disable_feature_flags: true, // no flags or experiments in this project; skips the /flags call and flag code (#133)

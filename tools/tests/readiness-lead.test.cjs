@@ -7,7 +7,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 
-const src = fs.readFileSync(path.join(__dirname, "../../functions/api/readiness.js"), "utf8");
+const src = ["api/readiness.js", "_lib/zoho.js", "_lib/posthog.js"].map((f) => fs.readFileSync(path.join(__dirname, "../../functions", f), "utf8")).join("\n").replace(/^export /gm, "");
 const pick = (name) => {
   const m = src.match(new RegExp(`(async )?function ${name}\\([\\s\\S]*?\\n}\\n`));
   assert.ok(m, `${name} not found`);
@@ -18,7 +18,7 @@ const consts = ["ZOHO_URL", "RETURN_URL", "PH_KEY"].map((n) => {
   assert.ok(m, `${n} not found`);
   return m[0];
 }).join("");
-const code = consts + ["deliverLead", "leadText", "sendLead", "zohoResult", "alertLead", "phEvent"].map(pick).join("\n");
+const code = consts + ["deliverLead", "leadText", "sendLead", "zohoResult", "safeDetail", "alertLead", "phEvent", "utm"].map(pick).join("\n");
 
 const RET = "https://www.nexussecurityadvisors.com/readiness-check";
 const track = { title: "HIPAA Security Rule", framework: "HIPAA", questions: [{ id: "q1", q: "Risk analysis done?" }] };

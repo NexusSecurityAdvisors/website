@@ -24,12 +24,13 @@
  * no personal data) records the outcome even for visitors whose browser blocks analytics.
  */
 import BANK from "../../site/readiness-bank.json";
+import { ZOHO_URL, zohoResult, safeDetail } from "../_lib/zoho.js";
+import { phEvent } from "../_lib/posthog.js";
 
 const MODEL = "claude-haiku-5-5";
 const MAX_BODY = 8 * 1024;
 const LIMITS = { ipPerHour: 5, emailPerDay: 3 };
 const DEFAULT_ORIGINS = ["https://www.nexussecurityadvisors.com", "https://nexussecurityadvisors.com"];
-const ZOHO_URL = "https://crm.zoho.com/crm/WebToLeadForm";
 const ZOHO_DEFAULTS = {
   xnQsjsdp: "26b3ed224959eed21ff859b2a27cafa0d48f0956b8c076ea103a1426f52ecb13",
   xmIwtLD: "81b32ded400032379d48d3c5a8d6689e97cebacbd3fa5615348025ea152850642c388991f70c0f9840f72fa50c75a555",
@@ -65,20 +66,21 @@ export async function onRequestPost(context) {
   try { body = JSON.parse(raw); } catch { return json({ error: "bad_request" }, 400); }
 
   // ---- 2. validate
-  const track = BANK.tracks[body.track];
+  if (!body || typeof body !== "object") return json({ error: "bad_request" }, 400);
+  const track = typeof body.track === "string" && Object.hasOwn(BANK.tracks, body.track) ? BANK.tracks[body.track] : null;
   if (!track) return json({ error: "invalid", field: "track" }, 400);
   const answers = {};
   for (const q of track.questions) {
     const a = body.answers && body.answers[q.id];
-    if (!BANK.answers[a]) return json({ error: "invalid", field: q.id }, 400);
+    if (typeof a !== "string" || !Object.hasOwn(BANK.answers, a)) return json({ error: "invalid", field: q.id }, 400);
     answers[q.id] = a;
   }
   const c = body.contact || {};
-  const clean = (v, max) => String(v || "").replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+  const clean = (v, max) => (typeof v === "string" ? v : "").replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
   const neut = (v) => (/^[=+\-@]/.test(v) ? "'" + v : v); // CSV/formula-injection guard for CRM exports
   const contact = {
     name: neut(clean(c.name, 120)), email: clean(c.email, 100).toLowerCase(), company: neut(clean(c.company, 200)),
-    role: neut(clean(c.role, 100)), size: SIZES.includes(c.size) ? c.size : "", industry: INDUSTRIES[c.industry] ? c.industry : "",
+    role: neut(clean(c.role, 100)), size: SIZES.includes(c.size) ? c.size : "", industry: Object.hasOwn(INDUSTRIES, c.industry) ? c.industry : "",
   };
   if (!contact.name || !contact.company || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact.email)) return json({ error: "invalid", field: "contact" }, 400);
   if (body.consent !== true) return json({ error: "invalid", field: "consent" }, 400);
@@ -197,7 +199,6 @@ async function claudeReport(key, track, score, contact) {
 }
 
 const RETURN_URL = "https://www.nexussecurityadvisors.com/readiness-check";
-const PH_KEY = "phc_DuzGMcGgYX9NfaIQr0gtNWEDi2dmQr5kZr4CwxgUJA2"; // public project key (same as site/js/analytics.js)
 
 // Send the lead, then make sure it is not lost: keep a copy and alert when Zoho did not accept it,
 // and record the outcome in PostHog. Never throws (runs in waitUntil).
@@ -211,7 +212,7 @@ async function deliverLead(env, track, answers, score, report, contact) {
   if (r.accepted) {
     console.log("lead_delivered", r.status);
   } else {
-    console.log("lead_not_accepted", r.status, r.detail);
+    console.log("lead_not_accepted", r.status, safeDetail(r));
     try {
       if (env.RL) { await env.RL.put(`lead:failed:${new Date().toISOString()}:${crypto.randomUUID().slice(0, 8)}`, text, { expirationTtl: 30 * 86400 }); kept = "kv"; }
     } catch (e) { console.log("lead_keep_error", String(e && e.message)); }
@@ -219,10 +220,13 @@ async function deliverLead(env, track, answers, score, report, contact) {
     catch (e) { emailed = "error"; console.log("lead_alert_error", String(e && e.message)); }
     if (kept === "none" && emailed !== "sent") console.log("lead_lost", track.title); // nothing else holds it
   }
-  await phEvent(r.accepted ? "readiness_lead_delivered" : "readiness_lead_failed",
-    { track: track.framework, zoho_status: r.status, zoho_detail: r.accepted ? undefined : r.detail.startsWith("redirect:") ? r.detail : r.detail.split(":")[0], kept, emailed,
-      utm_source: contact.attr?.src || undefined, utm_campaign: contact.attr?.cmp || undefined });
+  await phEvent("readiness", r.accepted ? "readiness_lead_delivered" : "readiness_lead_failed",
+    { track: track.framework, zoho_status: r.status, zoho_detail: r.accepted ? undefined : safeDetail(r), kept, emailed,
+      utm_source: utm(contact.attr?.src), utm_campaign: utm(contact.attr?.cmp) });
 }
+
+// UTM values come from the visitor's URL. Anything that looks like an email address stays out of analytics.
+function utm(v) { return v && !v.includes("@") ? v : undefined; }
 
 function leadText(track, answers, score, report, contact) {
   return [
@@ -259,30 +263,7 @@ async function sendLead(env, track, contact, text) {
   add("LEADCF3", at.src); add("LEADCF4", at.med); add("LEADCF5", at.cmp);
   const res = await fetch(ZOHO_URL, { method: "POST", body: f, redirect: "manual", headers: { "content-type": "application/x-www-form-urlencoded" }, signal: AbortSignal.timeout(15000) });
   const body = res.status >= 200 && res.status < 300 ? await res.text().catch(() => "") : "";
-  return zohoResult(res.status, res.headers.get("location"), body);
-}
-
-// Web-to-Lead accepts a form by sending the browser back to returnURL (a redirect, or a 200 page that
-// redirects). Error pages and redirects anywhere else mean the lead was not created. The target is
-// compared as a parsed URL (exact origin and path), and on a 200 page only a redirect counts, not a
-// mere link back, so an error page that offers "return to site" is not read as success.
-function zohoResult(status, location, body) {
-  const back = (u) => {
-    try { const a = new URL(u, ZOHO_URL), b = new URL(RETURN_URL); return a.origin === b.origin && a.pathname.replace(/\/$/, "") === b.pathname; }
-    catch (e) { return false; }
-  };
-  if (status >= 300 && status < 400) {
-    if (back(location)) return { accepted: true, status, detail: "redirect" };
-    let host = ""; try { host = new URL(location, ZOHO_URL).host + new URL(location, ZOHO_URL).pathname; } catch (e) {}
-    return { accepted: false, status, detail: "redirect:" + (host || "none").slice(0, 100) };
-  }
-  if (status >= 200 && status < 300) {
-    const redirects = String(body).matchAll(/(?:http-equiv=["']?refresh["']?[^>]*?url=|location(?:\.href)?\s*=\s*|location\.(?:replace|assign)\(\s*)["']?(https?:\/\/[^"'\s;>)]+)/gi);
-    for (const m of redirects) if (back(m[1])) return { accepted: true, status, detail: "page" };
-    const t = String(body).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-    return { accepted: false, status, detail: "page:" + t.slice(0, 100) };
-  }
-  return { accepted: false, status, detail: "http" };
+  return zohoResult(res.status, res.headers.get("location"), body, RETURN_URL);
 }
 
 // Internal alert only (to our own inbox), so it may carry the visitor's answers.
@@ -310,18 +291,6 @@ async function alertLead(env, track, contact, text, r) {
   });
   if (!res.ok) throw new Error("zepto_" + res.status);
   return true;
-}
-
-// Server-side pipeline health event. No personal data and no person profile, so it is sent even when
-// the visitor's browser opted out of analytics (the event describes our delivery, not the visitor).
-async function phEvent(event, props) {
-  try {
-    await fetch("https://us.i.posthog.com/i/v0/e/", {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ api_key: PH_KEY, event, distinct_id: "server:readiness", properties: { ...props, $process_person_profile: false } }),
-      signal: AbortSignal.timeout(5000),
-    });
-  } catch (e) { console.log("ph_error", String(e && e.message)); }
 }
 
 async function bump(kv, key, ttl) {

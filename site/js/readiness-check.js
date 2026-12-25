@@ -1,12 +1,12 @@
 (function () {
   var root = document.getElementById('rc'); if (!root) return;
-  var t0 = Date.now(), BANK = null, track = null;
+  var t0 = Date.now(), BANK = null, track = null, built = null;
   var bankState = 'loading';
   function event(name, props) { try { (window.__nsaq = window.__nsaq || []).push([name, props || {}]); } catch (e) {} }
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var steps = [$('rc-s0'), $('rc-s1'), $('rc-s2'), $('rc-s3')], err = $('rc-err');
-  function show(n) { steps.forEach(function (s, i) { s.hidden = i !== n; }); if (n === 2) rcTsMount(); err.textContent = ''; var y = root.getBoundingClientRect().top + window.pageYOffset - 90; if (window.pageYOffset > y) window.scrollTo(0, y); }
+  function show(n) { steps.forEach(function (s, i) { s.hidden = i !== n; }); if (n === 2) rcTsMount(); flag(null); err.textContent = ''; var y = root.getBoundingClientRect().top + window.pageYOffset - 90; if (window.pageYOffset > y) window.scrollTo(0, y); var hd = steps[n].querySelector('h2') || steps[n].querySelector('.eyebrow'); if (hd) { hd.tabIndex = -1; hd.focus({ preventScroll: true }); } }
 
   fetch('/readiness-bank.json', { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error('bank_http'); return r.json(); }).then(function (b) {
     BANK = b; var html = '';
@@ -26,10 +26,12 @@
     if (bankState !== 'ready') { err.textContent = bankState === 'failed' ? 'The check could not load. Please refresh the page.' : 'The check is still loading. Please try again in a moment.'; event('readiness_check_blocked', { reason: bankState === 'failed' ? 'bank_failed' : 'bank_loading' }); return; }
     var sel = root.querySelector('input[name=track]:checked');
     if (!sel) { err.textContent = 'Please choose a checklist to continue.'; event('readiness_check_blocked', { reason: 'track_required' }); return; }
-    track = sel.value; var t = BANK.tracks[track], html = '';
+    // Back, then Start again on the same checklist keeps the answers already given.
+    if (built === sel.value) { show(1); return; }
+    track = built = sel.value; var t = BANK.tracks[track], html = '';
     $('rc-qtitle').textContent = t.title;
     t.questions.forEach(function (q, i) {
-      html += '<div class="q"><span class="ql">' + (i + 1) + '. ' + esc(q.q) + '</span><div class="opts rc-ans">';
+      html += '<div class="q"><span class="ql" id="rc-q' + i + '">' + (i + 1) + '. ' + esc(q.q) + '</span><div class="opts rc-ans" role="radiogroup" aria-labelledby="rc-q' + i + '">';
       Object.keys(BANK.answers).forEach(function (a) {
         html += '<label class="opt"><input type="radio" name="' + esc(q.id) + '" value="' + esc(a) + '"> ' + esc(BANK.answers[a].label) + '</label>';
       });
@@ -69,10 +71,21 @@
     } catch (e) { return {}; } // attribution must never block a lead
   }
 
+  // Mark the field that stopped the request, put the message under it and move there.
+  var errHome = err.parentNode, errNext = err.nextSibling;
+  function flag(id) {
+    root.querySelectorAll('[aria-invalid]').forEach(function (e) { e.removeAttribute('aria-invalid'); e.removeAttribute('aria-describedby'); });
+    if (!id) { errHome.insertBefore(err, errNext); return; }
+    var e = $(id), box = e.closest('label') || e; box.parentNode.insertBefore(err, box.nextSibling);
+    e.setAttribute('aria-invalid', 'true'); e.setAttribute('aria-describedby', 'rc-err'); e.focus();
+  }
+
   $('rc-send').addEventListener('click', function () {
     var c = { name: $('rc-name').value.trim(), email: $('rc-email').value.trim(), company: $('rc-company').value.trim(), role: $('rc-role').value.trim(), size: $('rc-size').value, industry: $('rc-ind').value };
-    if (!c.name || !c.company || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c.email)) { err.textContent = 'Please enter your name, a valid work email, and company.'; event('readiness_check_submit_blocked', { track: track, reason: 'contact_invalid' }); return; }
-    if (!$('rc-consent').checked) { err.textContent = 'Please check the consent box to see your results.'; event('readiness_check_submit_blocked', { track: track, reason: 'consent_missing' }); return; }
+    var bad = !c.name ? ['rc-name', 'Please enter your full name.'] : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c.email) ? ['rc-email', 'Please enter a valid work email, such as name@company.com.'] : !c.company ? ['rc-company', 'Please enter your company.'] : null;
+    flag(bad && bad[0]);
+    if (bad) { err.textContent = bad[1]; event('readiness_check_submit_blocked', { track: track, reason: 'contact_invalid' }); return; }
+    if (!$('rc-consent').checked) { flag('rc-consent'); err.textContent = 'Please check the consent box to see your results.'; event('readiness_check_submit_blocked', { track: track, reason: 'consent_missing' }); return; }
     var token = rcTsToken();
     if (!token) { err.textContent = 'Please complete the security check to see your results.'; event('readiness_check_submit_blocked', { track: track, reason: 'turnstile_pending' }); return; }
     var answers = {}; BANK.tracks[track].questions.forEach(function (q) { answers[q.id] = root.querySelector('input[name="' + q.id + '"]:checked').value; });
@@ -105,7 +118,7 @@
     show(3);
     try { (window.__nsaq = window.__nsaq || []).push(['readiness_check_completed', { track: track, band: d.band, source: d.source }]); } catch (e) {}
   }
-  $('rc-restart').addEventListener('click', function () { t0 = Date.now(); show(0); });
+  $('rc-restart').addEventListener('click', function () { t0 = Date.now(); built = null; show(0); });
 })();
 
 // Cloudflare Turnstile (explicit render). Tokens are single-use: reset after each request.

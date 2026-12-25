@@ -30,7 +30,7 @@ jobs:
           python-version-file: .python-version
       - run: python tools/check_site.py
       - name: Readiness funnel regression checks
-        run: node --test tools/tests/readiness-funnel.test.cjs tools/tests/readiness-lead.test.cjs tools/tests/csp-nonce.test.cjs
+        run: node --test tools/tests/*.test.cjs
 
   lighthouse:
     name: Lighthouse (${{ matrix.form }})

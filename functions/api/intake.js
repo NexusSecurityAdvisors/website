@@ -19,11 +19,20 @@
  *                       acknowledgment email after Zoho accepts the lead. Unset = no email.
  *   ACK_FROM            optional sender (default info@nexussecurityadvisors.com; must be a
  *                       verified ZeptoMail sender). ZEPTO_URL optional (EU/IN data centers).
+ *   LEAD_ALERT_TO       optional inbox for undelivered-lead alerts (default info@nexussecurityadvisors.com).
+ *
+ * Zoho answers a rejected form with 200 or a redirect too, so a reply counts as accepted only when it
+ * sends the browser back to RETURN_URL. Otherwise the request is kept in KV (lead:failed:intake:*, 30
+ * days) and emailed to us when ZEPTO_TOKEN is set. The visitor sees an error only when Zoho clearly
+ * failed (network error or HTTP 4xx/5xx) or when neither copy could be saved.
  */
+import { ZOHO_URL, zohoResult, safeDetail } from "../_lib/zoho.js";
+import { phEvent } from "../_lib/posthog.js";
+
 const MAX_BODY = 48 * 1024;
 const LIMITS = { ipPerHour: 5, emailPerDay: 3 };
 const DEFAULT_ORIGINS = ["https://www.nexussecurityadvisors.com", "https://nexussecurityadvisors.com"];
-const ZOHO_URL = "https://crm.zoho.com/crm/WebToLeadForm";
+const RETURN_URL = "https://www.nexussecurityadvisors.com/get-started?submitted=1";
 const ZOHO_DEFAULTS = {
   xnQsjsdp: "26b3ed224959eed21ff859b2a27cafa0d48f0956b8c076ea103a1426f52ecb13",
   xmIwtLD: "81b32ded400032379d48d3c5a8d6689e97cebacbd3fa5615348025ea152850642c388991f70c0f9840f72fa50c75a555",
@@ -129,12 +138,19 @@ export async function onRequestPost(context) {
   }
 
   // ---- 5. lead to Zoho CRM. Awaited: the visitor should only see "sent" if Zoho accepted it.
-  try {
-    await sendLead(env, fields);
-  } catch (e) {
-    console.log("zoho_error", String(e && e.message));
-    return json({ error: "upstream", message: "Something went wrong sending your request. Please try again, or email it to info@nexussecurityadvisors.com." }, 502);
+  let r;
+  try { r = await sendLead(env, fields); }
+  catch (e) { r = { accepted: false, status: 0, detail: String(e && e.message).slice(0, 120), timeout: !!e && e.name === "TimeoutError" }; }
+  if (!r.accepted) {
+    console.log("lead_not_accepted", r.status, safeDetail(r));
+    const { kept, emailed } = await holdLead(env, fields, r);
+    context.waitUntil(phEvent("intake", "intake_lead_failed", { zoho_status: r.status, zoho_detail: r.timeout ? "timeout" : safeDetail(r), kept, emailed }));
+    // Zoho may have the lead: it replied without its usual acceptance, or too slowly. Asking the
+    // visitor to resend would create a duplicate, so accept the request once we hold a copy.
+    const unclear = r.timeout || (r.status >= 200 && r.status < 400);
+    if (!(unclear && (kept === "kv" || emailed === "sent"))) return json({ error: "upstream", message: "Something went wrong sending your request. Please try again, or email it to info@nexussecurityadvisors.com." }, 502);
   }
+  if (r.accepted && r.detail !== "sink_off") context.waitUntil(phEvent("intake", "intake_lead_delivered", { zoho_status: r.status }));
 
   // ---- 6. acknowledgment email to the visitor. Only after Zoho accepted the lead, and only for
   // requests that passed Turnstile + rate limits above. Runs after the response (waitUntil), so a
@@ -191,6 +207,18 @@ ACK.html =
 async function sendAck(env, to) {
   if (!env.ZEPTO_TOKEN || env.LEAD_SINK === "off") return; // not configured, or local testing
   const from = env.ACK_FROM || "info@nexussecurityadvisors.com";
+  await sendMail(env, {
+    from: { address: from, name: "Nexus Security Advisors" },
+    to: [{ email_address: { address: to } }],
+    reply_to: [{ address: "info@nexussecurityadvisors.com", name: "Nexus Security Advisors" }],
+    subject: ACK.subject,
+    textbody: ACK.text,
+    htmlbody: ACK.html,
+  });
+  console.log("ack_sent");
+}
+
+async function sendMail(env, message) {
   const res = await fetch(env.ZEPTO_URL || "https://api.zeptomail.com/v1.1/email", {
     method: "POST",
     headers: {
@@ -198,35 +226,52 @@ async function sendAck(env, to) {
       "content-type": "application/json",
       authorization: env.ZEPTO_TOKEN.startsWith("Zoho-enczapikey") ? env.ZEPTO_TOKEN : "Zoho-enczapikey " + env.ZEPTO_TOKEN,
     },
-    body: JSON.stringify({
-      from: { address: from, name: "Nexus Security Advisors" },
-      to: [{ email_address: { address: to } }],
-      reply_to: [{ address: "info@nexussecurityadvisors.com", name: "Nexus Security Advisors" }],
-      subject: ACK.subject,
-      textbody: ACK.text,
-      htmlbody: ACK.html,
-      track_clicks: false,
-      track_opens: false,
-    }),
+    body: JSON.stringify({ ...message, track_clicks: false, track_opens: false }),
     signal: AbortSignal.timeout(10000),
   });
   if (!res.ok) throw new Error("zepto_" + res.status);
-  console.log("ack_sent");
 }
 
 async function sendLead(env, fields) {
-  if (env.LEAD_SINK === "off") { console.log("lead_sink_off"); return; } // local testing only
+  if (env.LEAD_SINK === "off") { console.log("lead_sink_off"); return { accepted: true, status: 0, detail: "sink_off" }; } // local testing only
   const f = new URLSearchParams();
   f.append("xnQsjsdp", env.ZOHO_XNQ || ZOHO_DEFAULTS.xnQsjsdp);
   f.append("xmIwtLD", env.ZOHO_XMI || ZOHO_DEFAULTS.xmIwtLD);
   f.append("actionType", "TGVhZHM=");
-  f.append("returnURL", "https://www.nexussecurityadvisors.com/get-started?submitted=1");
+  f.append("returnURL", RETURN_URL);
   for (const [k, v] of Object.entries(fields)) [].concat(v).forEach((x) => f.append(k, x));
   f.append("Lead Source", "Website Inquiry Form");
   f.append("LEADCF51", "on"); // consent checkbox
   f.append("Lead Status", "New Inquiry");
-  const res = await fetch(ZOHO_URL, { method: "POST", body: f, redirect: "manual", headers: { "content-type": "application/x-www-form-urlencoded" } });
-  if (res.status >= 400) throw new Error("zoho_" + res.status);
+  const res = await fetch(ZOHO_URL, { method: "POST", body: f, redirect: "manual", headers: { "content-type": "application/x-www-form-urlencoded" }, signal: AbortSignal.timeout(15000) });
+  const body = res.status >= 200 && res.status < 300 ? await res.text().catch(() => "") : "";
+  return zohoResult(res.status, res.headers.get("location"), body, RETURN_URL);
+}
+
+// Keep a request Zoho did not clearly accept, and tell us about it. Returns where the copies went.
+async function holdLead(env, fields, r) {
+  const text = Object.entries(fields).map(([k, v]) => `${k}: ${[].concat(v).join(", ")}`).join("\n");
+  let kept = "none", emailed = "unconfigured";
+  if (env.RL) {
+    try {
+      await env.RL.put(`lead:failed:intake:${new Date().toISOString()}:${crypto.randomUUID().slice(0, 8)}`, text, { expirationTtl: 30 * 86400 });
+      kept = "kv";
+    } catch (e) { console.log("lead_keep_error", String(e && e.message)); }
+  }
+  if (env.ZEPTO_TOKEN) {
+    try {
+      const to = env.LEAD_ALERT_TO || "info@nexussecurityadvisors.com";
+      await sendMail(env, {
+        from: { address: env.ACK_FROM || "info@nexussecurityadvisors.com", name: "Nexus website" },
+        to: [{ email_address: { address: to } }],
+        subject: "Consultation request not confirmed by Zoho",
+        textbody: `Zoho did not confirm this request (status ${r.status}, ${r.detail}). Check Zoho and add it by hand if it is missing.\n\n${text}`,
+      });
+      emailed = "sent";
+    } catch (e) { emailed = "error"; console.log("lead_alert_error", String(e && e.message)); }
+  }
+  if (kept === "none" && emailed !== "sent") console.log("lead_lost", "intake");
+  return { kept, emailed };
 }
 
 async function bump(kv, key, ttl) {

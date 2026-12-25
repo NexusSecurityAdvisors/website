@@ -59,7 +59,7 @@ python3 tools/check_dns.py               # DNS and email-authentication posture
 npx -y @lhci/cli@0.15.1 autorun          # Lighthouse; Best Practices must be 100, accessibility and SEO >= 90
 ```
 
-There are no unit tests. Run `tools/check_site.py` before proposing any change to `site/`.
+Unit tests for `functions/` and the Readiness Check are in `tools/tests/` (`node --test tools/tests/*.test.cjs`). Run `tools/check_site.py` before proposing any change to `site/`.
 
 ## Writing style for site copy
 

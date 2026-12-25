@@ -8,13 +8,14 @@ const bank = JSON.parse(fs.readFileSync(path.join(__dirname, '../../site/readine
 
 function harness(opts = {}) {
   const elements = new Map();
-  let selection = null, answered = false, pick = () => 'yes', respond, reject;
+  let focused = null, selection = null, answered = false, pick = () => 'yes', respond, reject;
   function element(id) {
     if (!elements.has(id)) elements.set(id, {
       hidden: false, textContent: '', innerHTML: '', value: '', checked: false, disabled: false, style: {}, handlers: {},
       addEventListener(name, fn) { this.handlers[name] = fn; },
+      focus() { focused = id; }, setAttribute(k, v) { this[k] = v; }, removeAttribute(k) { delete this[k]; }, querySelectorAll() { return []; }, closest() { return null; }, parentNode: { insertBefore() {} },
       getBoundingClientRect() { return { top: 100 }; },
-      querySelector(selector) { return selector.includes('name=track') ? selection : answered ? { value: pick((selector.match(/name="([^"]+)"/) || [])[1]) } : null; }
+      querySelector(selector) { return selector === 'h2' ? element(id + ' h2') : selector.includes('name=track') ? selection : answered ? { value: pick((selector.match(/name="([^"]+)"/) || [])[1]) } : null; }
     });
     return elements.get(id);
   }
@@ -26,6 +27,7 @@ function harness(opts = {}) {
     select(track) { selection = { value: track }; return selection; },
     answerAll(fn) { answered = true; if (fn) pick = fn; },
     click(id) { element(id).handlers.click.call(element(id)); },
+    focused: () => focused,
     events() { return window.__nsaq || []; } };
 }
 const settle = () => new Promise(resolve => setImmediate(resolve));
@@ -167,4 +169,13 @@ test('?track= pre-selects a known checklist and reports it; unknown values are i
     assert.equal(other.checked, undefined, bad);
     assert.deepEqual(JSON.parse(JSON.stringify(g.events().at(-1))), ['readiness_check_loaded', {}]);
   }
+});
+
+test('focus follows the visitor: to each new step heading, and to the field that stopped a submit', async () => {
+  const { h } = await atContactStep();
+  assert.equal(h.focused(), 'rc-s2 h2');
+  h.click('rc-send');
+  assert.equal(h.focused(), 'rc-name');
+  assert.equal(h.element('rc-name')['aria-invalid'], 'true');
+  assert.match(h.element('rc-err').textContent, /full name/);
 });
