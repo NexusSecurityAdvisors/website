@@ -9,7 +9,7 @@ function onView(el,fn,th){if(!el)return;if(!('IntersectionObserver' in window)){
 (function(){
   var fig=document.querySelector('#nsa .hmock'); if(!fig||reduce) return;
   var Q=[
-    {q:'QUARTER 1',v:['12','3','7','2.4'],s:['Due in 30 days','Due in 60 days','Due in 90 days'],p:[[0,0],[0,0],[0,0]]},
+    {q:'QUARTER 1',v:['12','3','7','2.4'],s:['Due in 7 days','Due in 30 days','Due in 7 days'],p:[[0,0],[0,0],[0,0]]},
     {q:'QUARTER 2',v:['9','1','10','2.7'],s:['Closed','In progress','Scheduled'],p:[[-38,30],[-38,60],[-38,30]]},
     {q:'QUARTER 3',v:['6','0','13','2.9'],s:['Closed','Closed','Tested'],p:[[-76,60],[-76,90],[-76,60]]}
   ];
