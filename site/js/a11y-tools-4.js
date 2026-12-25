@@ -1,7 +1,7 @@
 /* Nexus accessibility tools: read-aloud (browser speech, no third party) and
    free page translation links (Google Translate web proxy). No data leaves the
    browser unless the visitor chooses a translation link. Versioned filename:
-   /js/* is cached for a year, so rename (a11y-tools-4.js) when changing it. */
+   /js/* is cached for a year, so rename (a11y-tools-5.js) when changing it. */
 (function () {
   'use strict';
   if (window.__nsaA11y) return; window.__nsaA11y = 1;
@@ -58,7 +58,7 @@
     row.appendChild(play); row.appendChild(pause); row.appendChild(stop);
     panel.appendChild(row); panel.appendChild(status);
 
-    var queue = [], idx = 0, speaking = false;
+    var queue = [], idx = 0, speaking = false, state = 'idle', turn = 0;
     function collect() {
       var root = d.getElementById('nsa') || d.querySelector('main') || d.body;
       var text = [];
@@ -78,30 +78,35 @@
       return all.match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g) || [];
     }
     function setState(s) {
-      speaking = s === 'playing';
+      var act = d.activeElement;
+      state = s; speaking = s === 'playing';
       play.textContent = s === 'paused' ? 'Resume' : 'Play';
       play.disabled = s === 'playing';
       pause.disabled = s !== 'playing';
       stop.disabled = s === 'idle';
+      // A button that switches off must not drop keyboard focus.
+      if ((act === play || act === pause || act === stop) && act.disabled) (s === 'playing' ? pause : play).focus();
       status.textContent = s === 'playing' ? 'Reading aloud…' : s === 'paused' ? 'Paused.' : '';
     }
     function next() {
+      var mine = turn;
       if (idx >= queue.length) { setState('idle'); return; }
       var u = new SpeechSynthesisUtterance(queue[idx++]);
       u.lang = d.documentElement.lang || 'en-US';
       u.rate = 1;
-      u.onend = function () { if (speaking) next(); };
-      u.onerror = function () { setState('idle'); };
+      // Late events from speech that was already stopped are ignored.
+      u.onend = function () { if (mine === turn && speaking) next(); };
+      u.onerror = function () { if (mine === turn) setState('idle'); };
       synth.speak(u);
     }
     play.addEventListener('click', function () {
-      if (synth.paused) { synth.resume(); setState('playing'); return; }
-      synth.cancel(); queue = collect(); idx = 0;
+      if (state === 'paused') { synth.resume(); setState('playing'); return; }
+      turn++; synth.cancel(); synth.resume(); queue = collect(); idx = 0;
       if (!queue.length) { status.textContent = 'Nothing to read on this page.'; return; }
       setState('playing'); next();
     });
     pause.addEventListener('click', function () { synth.pause(); speaking = false; setState('paused'); });
-    stop.addEventListener('click', function () { speaking = false; synth.cancel(); setState('idle'); });
+    stop.addEventListener('click', function () { speaking = false; turn++; synth.cancel(); synth.resume(); setState('idle'); });
     w.addEventListener('pagehide', function () { synth.cancel(); });
   }
 

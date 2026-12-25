@@ -43,7 +43,7 @@
     var lines=[['ok','[+] Asset inventory: 412 systems mapped'],['ok','[+] AI usage scan: 37 tools found, 11 unsanctioned'],['wr','[!] Finding: support agent can email CRM records externally'],['cr','    Likelihood 4 x Impact 5 = 20  -> CRITICAL, fix in 7 days'],['ok','[+] Owner assigned: IT Director | retest scheduled'],['ok','[+] 30/60/90-day roadmap ready for leadership']];
     var started=false,full='<span class="pr">$</span> nexus assess --framework nist-csf-2.0 --scope ai-rollout';
     var render=function(n,partial){tty.textContent='';var add=function(cls,txt){var s=document.createElement('span');s.className=cls;s.textContent=txt;tty.appendChild(s);};var nl=function(){tty.appendChild(document.createTextNode('\n'));};add('pr','$');tty.appendChild(document.createTextNode(' nexus assess --framework nist-csf-2.0 --scope ai-rollout'));for(var k=0;k<n;k++){nl();add(lines[k][0],lines[k][1]);}if(partial!=null){nl();add(lines[n][0],partial);}var cur=document.createElement('span');cur.className='cur';tty.appendChild(cur);};
-    var play=function(){if(started)return;started=true;var n=0,c=0;(function tick(){if(n>=lines.length){render(n);return;}var t=lines[n][1];c+=2;if(c>=t.length){n++;c=0;render(n);setTimeout(tick,420);}else{render(n,t.slice(0,c));setTimeout(tick,18);}})();};
+    var play=function(){if(started)return;started=true;var n=0,c=0;(function tick(){if(n>=lines.length){render(n);return;}var t=lines[n][1];c+=2;if(c>=t.length){n++;c=0;render(n);setTimeout(tick,300);}else{render(n,t.slice(0,c));setTimeout(tick,18);}})();};
     var rp=document.getElementById('replay');if(rp)rp.addEventListener('click',function(){started=false;render(0);play();});
     if(reduce||!('IntersectionObserver' in window)){render(lines.length);}else{render(0);new IntersectionObserver(function(es,o){if(es[0].isIntersecting){play();o.disconnect();}},{threshold:.4}).observe(tty);}
   }
@@ -97,7 +97,7 @@
       ctrls.innerHTML=SC[k].c.map(function(c,j){var eff=(c[1]?'&minus;'+c[1]+' likelihood':'')+(c[1]&&c[2]?', ':'')+(c[2]?'&minus;'+c[2]+' impact':'');return '<label class="ctrl"><input type="checkbox" role="switch" data-j="'+j+'"'+(ST[k]&&ST[k][j]?' checked':'')+'><div><b>'+c[0]+'</b><span>'+eff+'</span></div></label>'}).join('');calc();};
     scns.addEventListener('click',function(e){var b=e.target.closest('.scn');if(b)pickS(b.getAttribute('data-k'));});
     ctrls.addEventListener('change',calc);
-    root.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-scn]');if(!t)return;var k=t.getAttribute('data-scn');if(!SC[k])return;pickS(k);if(t.tagName==='BUTTON'){var sim=document.getElementById('sim');sim.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});}});
+    root.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-scn]');if(!t)return;var k=t.getAttribute('data-scn');if(!SC[k])return;pickS(k);if(t.tagName==='BUTTON'){var sim=document.getElementById('sim');sim.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});var on=scns.querySelector('[aria-selected="true"]');if(on)on.focus({preventScroll:true});}});
     var hs=((location.hash||'').match(/^#lab-([a-z]+)$/)||[])[1];pickS(SC[hs]?hs:'ransom');if(SC[hs]){var lb=document.getElementById('lab');if(lb)setTimeout(function(){lb.scrollIntoView({block:'start'})},60);}
   }
   // framework ticker: a pause button (WCAG 2.2.2)

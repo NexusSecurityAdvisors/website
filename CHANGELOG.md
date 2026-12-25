@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-25
+
+- Password checker on `/resources`: padded common words, keyboard runs and repeats ("Password123456789") were rated Strong and now score Weak or lower. Random passwords containing dashes, including ones from its own generator, are no longer misread as passphrases.
+- CMMC facts: incident reporting now points to the DC3 portal that replaced DIBNet, on `/checklists` and in the CMMC checklist, readiness pack and tabletop kit downloads. `/government` and Regulatory Watch say when an SPRS self-assessment is required now that DFARS 252.204-7019 has ended, and link the version of SP 800-171 that DoD uses (Rev. 2).
+- Regulatory Watch: adds the HIPAA Privacy Rule update (compliance July 19, 2027) and CIRCIA; corrects Utah's AI law and the advice on registering with ENISA. The CRA page states when each final report is due and which products are excluded.
+- Copy: no more "pass your audit" wording; the home FAQ shows the assessment prices; "Book" buttons that open a request form now say "Request"; the Readiness Check says plainly that we will email; one name, "Security Posture Assessment", in every footer.
+- Accessibility: the Risk Lab works in Windows high-contrast mode; the ransomware drill says which answers were right in words; the drill, sample report, account worksheet, Risk Lab and read-aloud controls keep keyboard focus; the `/approach` radar and cursor stop within five seconds; `/policies` has the accessibility menu.
+- Tools: the downtime calculator treats blanks as zero and reports use once, on first input; Readiness Check answers survive Back; checklist notes typed just before leaving are saved, and a blocked browser store is reported.
+- Analytics relay (`/r7`): serves only our own project's config, requires this site's Origin on POST, and adds `nosniff` and a deny-all CSP. New tests in `tools/tests/site-tools.test.cjs`.
+
 ## 2026-12-24
 
 - Readiness Check on phones: the first checklist choice now shows without scrolling, and Start is about 200px higher (tighter hero and option spacing under 600px; desktop unchanged). The "17 visitors, zero starts" reading in #169 was mostly automated link scanners, not a broken event; `docs/READINESS-FUNNEL.md` says how to filter them out.

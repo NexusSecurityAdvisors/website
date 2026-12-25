@@ -1,6 +1,6 @@
 (function () {
   var root = document.getElementById('rc'); if (!root) return;
-  var t0 = Date.now(), BANK = null, track = null;
+  var t0 = Date.now(), BANK = null, track = null, built = null;
   var bankState = 'loading';
   function event(name, props) { try { (window.__nsaq = window.__nsaq || []).push([name, props || {}]); } catch (e) {} }
   var $ = function (id) { return document.getElementById(id); };
@@ -26,7 +26,9 @@
     if (bankState !== 'ready') { err.textContent = bankState === 'failed' ? 'The check could not load. Please refresh the page.' : 'The check is still loading. Please try again in a moment.'; event('readiness_check_blocked', { reason: bankState === 'failed' ? 'bank_failed' : 'bank_loading' }); return; }
     var sel = root.querySelector('input[name=track]:checked');
     if (!sel) { err.textContent = 'Please choose a checklist to continue.'; event('readiness_check_blocked', { reason: 'track_required' }); return; }
-    track = sel.value; var t = BANK.tracks[track], html = '';
+    // Back, then Start again on the same checklist keeps the answers already given.
+    if (built === sel.value) { show(1); return; }
+    track = built = sel.value; var t = BANK.tracks[track], html = '';
     $('rc-qtitle').textContent = t.title;
     t.questions.forEach(function (q, i) {
       html += '<div class="q"><span class="ql" id="rc-q' + i + '">' + (i + 1) + '. ' + esc(q.q) + '</span><div class="opts rc-ans" role="radiogroup" aria-labelledby="rc-q' + i + '">';

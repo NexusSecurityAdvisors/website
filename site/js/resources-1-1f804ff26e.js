@@ -32,20 +32,29 @@
   var common='password,123456,12345678,123456789,qwerty,abc123,111111,letmein,welcome,monkey,dragon,football,baseball,iloveyou,admin,login,master,sunshine,princess,shadow,superman,trustno1,passw0rd,starwars,whatever,freedom,hello,charlie,secret,summer,winter,spring,autumn,michael,jordan,hunter,ranger,soccer,hockey,killer,batman,cheese,computer,internet,security,changeme,default,qwertyuiop,asdfgh,zxcvbn,1q2w3e,qazwsx,company,nexus'.split(',');
   function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   function fmt(s){if(s<1)return'instantly';var u=[['years',31536000],['days',86400],['hours',3600],['minutes',60],['seconds',1]];if(s>31536000*1e6)return'more than a million years';for(var i=0;i<u.length;i++){if(s>=u[i][1]){var n=Math.round(s/u[i][1]);return n.toLocaleString()+' '+(n===1?u[i][0].slice(0,-1):u[i][0]);}}return'seconds';}
+  var ROWS=['01234567890','abcdefghijklmnopqrstuvwxyz','qwertyuiop','asdfghjkl','zxcvbnm'];ROWS=ROWS.concat(ROWS.map(function(r){return r.split('').reverse().join('');}));
+  function unswap(s){return s.replace(/[@4]/g,'a').replace(/3/g,'e').replace(/[1!]/g,'i').replace(/0/g,'o').replace(/[5$]/g,'s').replace(/7/g,'t');}
+  // Take out common words (longest first), first as typed, then again with letter swaps undone in what is left.
+  function strip(low){var hit=[],cut='\n',words=common.filter(function(w){return w.length>=4;}).sort(function(a,b){return b.length-a.length;});
+   function pass(s,view){words.forEach(function(w){var k;while((k=view(s).indexOf(w))>-1){hit.push(w);s=s.slice(0,k)+cut+s.slice(k+w.length);}});return s;}
+   var s=pass(low,function(x){return x;});s=pass(s,unswap);return{hit:hit,rest:s.split(cut).join('')};}
+  // A run (1234, qwer, aaaa) or a repeated chunk is one guess, so it counts as one character or one chunk.
+  function squash(s){s=s.replace(/(.{3,}?)\1+/g,'$1').replace(/(.{2})\1{2,}/g,'$1').replace(/(.)\1{2,}/g,'$1');
+   var o='',i=0;while(i<s.length){var n=1;ROWS.forEach(function(r){var k=r.indexOf(s[i]),m=1;if(k<0)return;while(i+m<s.length&&k+m<r.length&&s[i+m]===r[k+m])m++;if(m>n)n=m;});o+=s[i];i+=n>=4?n:1;}return o;}
   function score(p){var L=p.length,pool=0,t=[];
    if(/[a-z]/.test(p))pool+=26;if(/[A-Z]/.test(p))pool+=26;if(/[0-9]/.test(p))pool+=10;if(/[^A-Za-z0-9]/.test(p))pool+=33;
    var bits=L*Math.log2(Math.max(pool,1)),low=p.toLowerCase(),pen=0;
-   var base=low.replace(/[@4]/g,'a').replace(/3/g,'e').replace(/[1!]/g,'i').replace(/0/g,'o').replace(/[5$]/g,'s').replace(/7/g,'t');
-   var hit=common.filter(function(w){return w.length>=4&&(low.indexOf(w)>-1||base.indexOf(w)>-1);});
-   if(hit.length){var rest=base;hit.forEach(function(w){rest=rest.split(w).join('');});
-     var restBits=rest.length*Math.log2(Math.max(pool,1));bits=Math.min(bits,hit.length*12+restBits);
+   var red=strip(low),hit=red.hit,rest=red.rest,only=hit.length&&!/[a-z]/.test(rest);
+   if(hit.length){var restBits=squash(rest).length*Math.log2(Math.max(pool,1));bits=Math.min(bits,hit.length*12+restBits);
+     if(only)bits=Math.min(bits,44);
      t.push('Contains common password words ("'+hit.slice(0,3).map(esc).join('", "')+'"), even with letter swaps. Attackers try these first.');}
-   var dbl=/^(.{3,})\1+$/.exec(p);if(dbl){bits=Math.min(bits,dbl[1].length*Math.log2(Math.max(pool,1))+4);t.push('Repeating the same chunk twice adds almost no strength.');}
+   else bits=Math.min(bits,squash(low).length*Math.log2(Math.max(pool,1)));
+   var dbl=/^(.{3,})\1+$/.exec(p);if(dbl)t.push('Repeating the same chunk adds almost no strength.');
    if(/(.)\1{2,}/.test(p)){pen+=8;t.push('Avoid repeated characters like "aaa".');}
    if(/(0123|1234|2345|3456|4567|5678|6789|abcd|bcde|cdef|qwer|asdf|zxcv)/i.test(p)){pen+=10;t.push('Avoid sequences like "1234", "abcd", or keyboard runs.');}
    if(/(19|20)\d{2}/.test(p)){pen+=6;t.push('Years are easy to guess; avoid birth years or the current year.');}
    if(/^[A-Z][a-z]+\d+[!@#$%^&*]?$/.test(p)){pen+=10;t.push('"Word + numbers + symbol" is the first pattern attackers try.');}
-   var wp=p.trim().split(/[\s\-_.,]+/);if(wp.length>=3&&/^[A-Za-z]+([\s\-_.,]+[A-Za-z0-9]+)+$/.test(p.trim())){bits=Math.min(bits,wp.length*12+(/[A-Z0-9]/.test(p)?4:0));t.push('Passphrases are estimated by word count (about 12 bits per randomly chosen word), since attackers guess whole words.');}
+   var wp=p.trim().split(/[\s\-_.,]+/);if(wp.length>=3&&wp.every(function(w){return /^([A-Z]?[a-z]+|[A-Z]+)\d{0,4}$|^\d{1,4}$/.test(w);})){bits=Math.min(bits,wp.length*12+(/[A-Z0-9]/.test(p)?4:0));t.push('Passphrases are estimated by word count (about 12 bits per randomly chosen word), since attackers guess whole words.');}
    bits=Math.min(128,Math.max(0,bits-pen));
    if(L<15)t.unshift('Use at least 15 characters (NIST SP 800-63B-4), or 8 or more only with MFA turned on. Length beats complexity.');
    if(L>=15&&!hit.length)t.push('Good length. A random passphrase of four to six unrelated words is easy to remember and strong.');

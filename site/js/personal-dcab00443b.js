@@ -79,7 +79,14 @@
     });
     var tdx = el('td');
     var rm = el('button', { type: 'button', 'class': 'rm', 'aria-label': 'Remove this row' }, '×');
-    rm.addEventListener('click', function () { tr.remove(); });
+    var acct = tr.querySelector('[data-k="acct"]');
+    function nameIt() { rm.setAttribute('aria-label', 'Remove ' + (acct.value.trim() || 'this row')); }
+    acct.addEventListener('input', nameIt); nameIt();
+    rm.addEventListener('click', function () {
+      var near = tr.nextElementSibling || tr.previousElementSibling;
+      tr.remove();
+      (near ? near.querySelector('.rm') : document.getElementById('inv-add')).focus();
+    });
     tdx.appendChild(rm);
     tr.appendChild(tdx);
     body.appendChild(tr);
