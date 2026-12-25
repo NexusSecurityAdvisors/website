@@ -12,6 +12,7 @@
 - Tools: the downtime calculator treats blanks as zero and reports use once, on first input; Readiness Check answers survive Back; checklist notes typed just before leaving are saved, and a blocked browser store is reported.
 - Analytics relay (`/r7`): serves only our own project's config, requires this site's Origin on POST, and adds `nosniff` and a deny-all CSP. New tests in `tools/tests/site-tools.test.cjs`.
 - Performance: the moving dots behind page headers draw in far fewer steps, at about 30 frames a second, which cuts their script time by about 65% on a slowed phone profile; the look is unchanged. The menu script no longer measures the page on every resize (#202, #205).
+- Get Started: the "What to expect" cards slide in from alternating sides as you scroll down and hide again as you scroll back up. With reduced motion set, without JavaScript and in print they simply show.
 
 ## 2026-12-24
 

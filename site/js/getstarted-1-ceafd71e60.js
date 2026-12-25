@@ -75,6 +75,13 @@ document.getElementById('b-send').addEventListener('click',function(){
    try{history.replaceState(null,'',location.pathname)}catch(e){}setTimeout(function(){sn.focus()},50);}
  else{if(/[?&]submitted=1/.test(location.search)){try{history.replaceState(null,'',location.pathname)}catch(e){}}restore();}
 
+ // "What to expect" cards: shown once they are 15% up the screen, hidden again when they drop back below it.
+ // The huge top margin counts cards already scrolled past as shown, so a fast flick back up cannot miss one.
+ var ex=root.querySelector('.expect');
+ if(ex&&!reduce&&'IntersectionObserver' in window){ex.classList.add('slide');
+  var xo=new IntersectionObserver(function(es){es.forEach(function(e){e.target.classList.toggle('in',e.isIntersecting);});},{rootMargin:'99999px 0px -15% 0px'});
+  [].forEach.call(ex.children,function(d){xo.observe(d);});}
+
  var c=document.getElementById('net');if(c&&c.getContext){
  var x=c.getContext('2d'),W,H,pts=[],dpr=Math.min(window.devicePixelRatio||1,2),run=true;
  function size(){var r=c.getBoundingClientRect();W=r.width;H=r.height;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);var n=Math.round(Math.min(90,Math.max(30,W*H/9000)));pts=[];for(var i=0;i<n;i++)pts.push({x:W*(.3+Math.random()*.7),y:Math.random()*H,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.5+.6});}
