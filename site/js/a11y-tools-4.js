@@ -100,7 +100,11 @@
       synth.speak(u);
     }
     play.addEventListener('click', function () {
-      if (state === 'paused') { synth.resume(); setState('playing'); return; }
+      if (state === 'paused') {
+        // Some phones end the speech on pause; then start again at the piece that was cut off.
+        if (!synth.paused && !synth.speaking) { turn++; idx = Math.max(0, idx - 1); setState('playing'); next(); return; }
+        synth.resume(); setState('playing'); return;
+      }
       turn++; synth.cancel(); synth.resume(); queue = collect(); idx = 0;
       if (!queue.length) { status.textContent = 'Nothing to read on this page.'; return; }
       setState('playing'); next();

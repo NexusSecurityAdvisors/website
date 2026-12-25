@@ -118,7 +118,7 @@
     show(3);
     try { (window.__nsaq = window.__nsaq || []).push(['readiness_check_completed', { track: track, band: d.band, source: d.source }]); } catch (e) {}
   }
-  $('rc-restart').addEventListener('click', function () { t0 = Date.now(); show(0); });
+  $('rc-restart').addEventListener('click', function () { t0 = Date.now(); built = null; show(0); });
 })();
 
 // Cloudflare Turnstile (explicit render). Tokens are single-use: reset after each request.

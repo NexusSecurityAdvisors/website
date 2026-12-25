@@ -17,7 +17,9 @@ document.addEventListener('click',function(e){
   v.querySelector('p.vtext').textContent= score>=4?'Strong instincts. The gap between instinct and muscle memory is rehearsal, and that’s what a facilitated tabletop builds.':
    score>=2?'Mixed, which is exactly where most leadership teams land before their first exercise. Every miss above costs real hours in a real incident.':
    'These five decisions arrive in the first hour, before coffee. A two-hour tabletop means your team never makes them for the first time during the real thing.';
-  v.classList.remove('ia-hide');v.tabIndex=-1;v.focus({preventScroll:true});v.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});
+  v.classList.remove('ia-hide');fb.appendChild(document.createTextNode(' That was the last decision. Your score: '+score+' of '+TOTAL+', explained below.'));
+  v.scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'});
   (window.__nsaq=window.__nsaq||[]).push(['drill_completed',{score:score}]);
- }else fb.focus({preventScroll:true});
+ }
+ fb.focus({preventScroll:true});
 });})();

@@ -26,8 +26,16 @@ const WEAK = 45, STRONG = 60;
 test("password checker: padded common words, runs and repeats never pass Weak", () => {
   const score = loadScore();
   for (const p of ["Password123456789", "Welcome123456789!", "Password1234567890!", "a".repeat(17),
-    "Nexus2026Nexus2026!", "P@ssw0rd!2026", "qwertyuiopasdfgh", "12345678901234567890", "abababababababababab"]) {
+    "Nexus2026Nexus2026!", "P@ssw0rd!2026", "qwertyuiopasdfgh", "12345678901234567890", "abababababababababab", "MyPassword1".repeat(4)]) {
     assert.ok(score(p).bits < WEAK, `${p} scored ${score(p).bits}`);
+  }
+});
+
+test("password checker: a sentence with one odd word is not scored as random characters", () => {
+  const score = loadScore();
+  for (const p of ["I love my dog 4ever", "I love my dog 90210", "the red car is 2nd", "my-iPhone-is-old-now",
+    "my-dog-spot-12345", "correct horse battery staple!"]) {
+    assert.ok(score(p).bits < 80, `${p} scored ${score(p).bits}`);
   }
 });
 
