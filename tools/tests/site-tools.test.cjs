@@ -61,6 +61,17 @@ test("downtime calculator: blank counts as zero and use is reported once, on fir
   assert.deepEqual(window.__nsaq, [["calculator_used"]]);
 });
 
+test("Risk Lab: both rating functions use the client report's bands", () => {
+  const t = fs.readdirSync(JS).filter((f) => /^shared-[0-9a-f]{10}\.js$/.test(f)).map((f) => fs.readFileSync(path.join(JS, f), "utf8")).join("\n");
+  const bands = [...t.matchAll(/var band2?=(function\(s\)\{return s>=.*?\});?\n/g)].map((m) => new Function("return " + m[1])());
+  assert.equal(bands.length, 2);
+  for (const band of bands) {
+    for (const [score, want] of [[25, "Critical"], [15, "Critical"], [12, "High"], [9, "High"], [8, "Medium"], [4, "Medium"], [3, "Low"], [1, "Low"]]) {
+      assert.equal(band(score)[0], want, `score ${score}`);
+    }
+  }
+});
+
 async function relay(pathname, init) {
   const src = fs.readFileSync(path.join(__dirname, "../../functions/r7/[[path]].js"), "utf8");
   const mod = await import("data:text/javascript," + encodeURIComponent(src));

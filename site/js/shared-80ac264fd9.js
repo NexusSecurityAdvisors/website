@@ -29,7 +29,8 @@
   // risk matrix
   var mx=document.getElementById('mx'),out=document.getElementById('mxout');
   if(mx){
-    var band=function(s){return s>=20?['Critical','b4','#C2384B','7 days']:s>=10?['High','b3','#1F78D6','30 days']:s>=5?['Medium','b2','#1A5596','90 days']:['Low','b1','#2A3544','next review cycle'];};
+    // Same bands as the client report (nexus-sample-posture-report.pdf); band2 below must match.
+    var band=function(s){return s>=15?['Critical','b4','#C2384B','7 days']:s>=9?['High','b3','#1F78D6','30 days']:s>=4?['Medium','b2','#1A5596','90 days']:['Low','b1','#2A3544','next review cycle'];};
     var html='';for(var i=5;i>=1;i--){html+='<div class="ax">'+i+'</div>';for(var l=1;l<=5;l++){var s=i*l,b=band(s);html+='<button type="button" class="cell '+b[1]+'" data-l="'+l+'" data-i="'+i+'" aria-label="Likelihood '+l+', impact '+i+', score '+s+', '+b[0]+'">'+s+'</button>';}}
     mx.innerHTML=html;
     mx.addEventListener('click',function(e){var c=e.target.closest('.cell');if(!c)return;mx.querySelectorAll('.sel').forEach(function(n){n.classList.remove('sel')});c.classList.add('sel');
@@ -67,7 +68,7 @@
    {o:'Show measurable risk reduction to leadership, boards, customers, and auditors.',a:['Select a small set of meaningful measures and trend them over time','Retest closed findings and update residual risk','Brief leadership and the board in plain business language','Prepare evidence packages for audits, assessments, and customer reviews'],d:['Quarterly board scorecard','Updated risk register and profile','Audit-ready evidence package'],t:'Monthly and quarterly cadence',s:['NIST SP 800-55','NIST CSF 2.0 Govern','SEC / board oversight practices']}];
   var sb=[].slice.call(root.querySelectorAll('.stepbtn')),apd=document.getElementById('apd');
   function showStep(k){var x=APD[k];sb.forEach(function(b,j){var on=j===k;b.setAttribute('aria-expanded',on);b.parentNode.classList.toggle('on',on);});
-    apd.innerHTML='<div class="full"><h4>Step '+(k+1)+' objective</h4><p data-css="margin:0;color:var(--text);font-size:16px">'+x.o+'</p></div>'+
+    apd.innerHTML='<div class="full"><h4 aria-level="3">Step '+(k+1)+' objective</h4><p data-css="margin:0;color:var(--text);font-size:16px">'+x.o+'</p></div>'+
      '<div><h4>Key activities</h4><ul>'+x.a.map(function(v){return '<li>'+v+'</li>'}).join('')+'</ul></div>'+
      '<div><h4>Deliverables</h4><ul>'+x.d.map(function(v){return '<li>'+v+'</li>'}).join('')+'</ul></div>'+
      '<div><h4>Typical timeframe</h4><p data-css="margin:0 0 14px">'+x.t+'</p><h4>Standards &amp; methods</h4><div class="meta2">'+x.s.map(function(v){return '<span class="chip">'+v+'</span>'}).join('')+'</div></div>';css(apd);}
@@ -80,7 +81,7 @@
    ai:{n:'Shadow AI data leak',l:4,i:4,d:'Employees paste sensitive data into unapproved AI tools, or an agent has excessive permissions.',c:[['AI acceptable-use policy and training',1,0],['Approved, enterprise AI tools with data controls',1,1],['Least-privilege agent identities',1,1],['Data loss prevention on prompts and uploads',1,0],['Human approval for outbound agent actions',0,1]]},
    vendor:{n:'Vendor / MSP compromise',l:3,i:5,d:'A trusted provider with access to your network is breached and used to reach you.',c:[['Vendor risk reviews and contract clauses',1,0],['Separate, MFA-protected vendor accounts',1,0],['Least privilege and just-in-time access',0,1],['Monitoring of vendor sessions',1,0],['Tested incident response plan',0,1]]},
    edge:{n:'Exploited edge device',l:4,i:4,d:'An unpatched VPN, firewall, or remote access appliance is exploited from the internet.',c:[['Patch known exploited vulnerabilities fast (CISA KEV)',2,0],['Attack surface inventory and scanning',1,0],['MFA on all remote access',1,0],['Segmentation behind edge devices',0,1]]}};
-  var band2=function(s){return s>=20?['Critical','#C2384B','fix within 7 days']:s>=10?['High','#1F78D6','fix within 30 days']:s>=5?['Medium','#1A5596','fix within 90 days']:['Low','#2A3544','track at next review']};
+  var band2=function(s){return s>=15?['Critical','#C2384B','fix within 7 days']:s>=9?['High','#1F78D6','fix within 30 days']:s>=4?['Medium','#1A5596','fix within 90 days']:['Low','#2A3544','track at next review']};
   var scns=document.getElementById('scns'),ctrls=document.getElementById('ctrls'),mini=document.getElementById('mini'),curS='ransom';var ST=Object.create(null);window.NexusRiskLab={SC:SC,ST:ST,band:band2};
   if(scns){
     scns.innerHTML=Object.keys(SC).map(function(k){return '<button type="button" class="scn" role="tab" data-k="'+k+'" aria-selected="false">'+SC[k].n+'</button>'}).join('');
