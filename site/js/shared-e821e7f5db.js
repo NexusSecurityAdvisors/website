@@ -112,15 +112,21 @@
     var n=Math.round(Math.min(130,Math.max(45,W*H/8500)));pts=[];for(var i=0;i<n;i++){pts.push({x:W*(.25+Math.random()*.75),y:Math.random()*H,vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35,r:Math.random()*1.6+.6});}}
   // Motion stops 5 s after load (WCAG 2.2.2), which also frees the main thread.
   function moving(){return !reduce&&performance.now()<5000;}
-  function draw(){x.clearRect(0,0,W,H);var max=150;
-    for(var i=0;i<pts.length;i++){var p=pts[i];
-      if(moving()){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;}
-      for(var j=i+1;j<pts.length;j++){var q=pts[j],dx=p.x-q.x,dy=p.y-q.y,d=Math.sqrt(dx*dx+dy*dy);
-        if(d<max){x.strokeStyle='rgba(43,155,244,'+(0.7*(1-d/max)).toFixed(3)+')';x.lineWidth=.7;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.stroke();}}
-      var md=Math.hypot(p.x-mouse.x,p.y-mouse.y);
-      if(md<160){x.strokeStyle='rgba(201,204,207,'+(0.5*(1-md/160)).toFixed(3)+')';x.beginPath();x.moveTo(p.x,p.y);x.lineTo(mouse.x,mouse.y);x.stroke();}
-      x.fillStyle='rgba(220,236,255,.9)';x.shadowColor='#2B9BF4';x.shadowBlur=8;x.beginPath();x.arc(p.x,p.y,p.r,0,6.283);x.fill();x.shadowBlur=0;}
-    if(run&&moving())requestAnimationFrame(draw);}
+  // Dots are drawn once with their glow and then copied: blurring every dot on every frame kept phones busy.
+  var dots={};
+  function dot(r){var k=Math.round(r*5)/5;if(!dots[k]){var s=document.createElement('canvas'),g=s.getContext('2d');s.width=s.height=24*dpr;g.scale(dpr,dpr);
+    g.fillStyle='rgba(220,236,255,.9)';g.shadowColor='#2B9BF4';g.shadowBlur=8;g.beginPath();g.arc(12,12,k,0,6.283);g.fill();dots[k]=s;}return dots[k];}
+  // Lines are grouped into 8 opacity bands, one stroke per band.
+  var last=-99; // about 30 frames a second is enough for a slow drift
+ function draw(now){if(now&&now-last<30){if(run)requestAnimationFrame(draw);return;}last=now||last;
+  x.clearRect(0,0,W,H);var max=150,m=moving(),i,j,k,p,q,d,bands=[[],[],[],[],[],[],[],[]];
+    if(m)for(i=0;i<pts.length;i++){p=pts[i];p.x+=2*p.vx;p.y+=2*p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;}
+    for(i=0;i<pts.length;i++)for(j=i+1;j<pts.length;j++){p=pts[i];q=pts[j];d=Math.hypot(p.x-q.x,p.y-q.y);if(d<max)bands[Math.min(7,Math.floor(8*(1-d/max)))].push(p,q);}
+    x.lineWidth=.7;for(k=0;k<8;k++){x.strokeStyle='rgba(43,155,244,'+(0.7*(k+.5)/8).toFixed(3)+')';x.beginPath();for(i=0;i<bands[k].length;i+=2){x.moveTo(bands[k][i].x,bands[k][i].y);x.lineTo(bands[k][i+1].x,bands[k][i+1].y);}x.stroke();}
+    for(i=0;i<pts.length;i++){p=pts[i];d=Math.hypot(p.x-mouse.x,p.y-mouse.y);
+      if(d<160){x.strokeStyle='rgba(201,204,207,'+(0.5*(1-d/160)).toFixed(3)+')';x.beginPath();x.moveTo(p.x,p.y);x.lineTo(mouse.x,mouse.y);x.stroke();}
+      x.drawImage(dot(p.r),p.x-12,p.y-12,24,24);}
+    if(run&&m)requestAnimationFrame(draw);}
   later(function(){size();draw();});
   window.addEventListener('resize',function(){size();if(!run||!moving())draw();});
   var hero=c.parentNode;
