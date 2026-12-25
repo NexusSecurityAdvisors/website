@@ -18,7 +18,7 @@ const consts = ["ZOHO_URL", "RETURN_URL", "PH_KEY"].map((n) => {
   assert.ok(m, `${n} not found`);
   return m[0];
 }).join("");
-const code = consts + ["deliverLead", "leadText", "sendLead", "zohoResult", "safeDetail", "alertLead", "phEvent", "utm"].map(pick).join("\n");
+const code = consts + ["deliverLead", "leadText", "sendLead", "zohoResult", "plain", "shape", "safeDetail", "alertLead", "phEvent", "utm"].map(pick).join("\n");
 
 const RET = "https://www.nexussecurityadvisors.com/readiness-check";
 const track = { title: "HIPAA Security Rule", framework: "HIPAA", questions: [{ id: "q1", q: "Risk analysis done?" }] };
@@ -72,6 +72,23 @@ test("200 page that redirects to returnURL counts as accepted", async () => {
 test("meta refresh to returnURL counts as accepted", async () => {
   const r = await run({ status: 200, body: `<meta http-equiv="refresh" content="0;url=${RET}?x=1">` });
   assert.strictEqual(r.ph[0].event, "readiness_lead_delivered");
+});
+
+for (const [name, body] of [
+  ["script slashes", `<script>window.location.href='${RET.replace(/\//g, "\\/")}'</script>`],
+  ["hex", `<script>location.replace("${RET.replace(/\//g, "\\x2F").replace(":", "\\x3A")}")</script>`],
+  ["unicode", `<script>location.assign("${RET.replace(/\//g, "\\u002F")}")</script>`],
+  ["HTML entities", `<meta http-equiv="refresh" content="0;url=${RET.replace(/\//g, "&#x2F;").replace(":", "&#58;")}">`],
+]) {
+  test(`return address escaped as ${name} counts as accepted`, async () => {
+    const r = await run({ status: 200, body });
+    assert.strictEqual(r.ph[0].event, "readiness_lead_delivered");
+  });
+}
+
+test("an unrecognized page is logged by its shape only, never its text", async () => {
+  const r = await run({ status: 200, body: `<form>Pat Example</form><a href="${RET}">back</a><script>1</script>` });
+  assert.strictEqual(r.ph[0].properties.zoho_detail, "page[return,form,script]");
 });
 
 for (const [name, zoho] of [

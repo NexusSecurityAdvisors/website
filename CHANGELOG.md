@@ -3,6 +3,7 @@
 ## 2026-12-25
 
 - Password checker on `/resources`: padded common words, keyboard runs and repeats ("Password123456789") were rated Strong and now score Weak or lower. Random passwords containing dashes, including ones from its own generator, are no longer misread as passphrases.
+- Lead tracking: Zoho's confirmation page is now recognized when it writes the return address in escaped form. When a reply is still not recognized, the failure event records what kind of page it was (never its text), so a lead that did arrive can be told apart from one that did not.
 - CMMC facts: incident reporting now points to the DC3 portal that replaced DIBNet, on `/checklists` and in the CMMC checklist, readiness pack and tabletop kit downloads. `/government` and Regulatory Watch say when an SPRS self-assessment is required now that DFARS 252.204-7019 has ended, and link the version of SP 800-171 that DoD uses (Rev. 2).
 - Regulatory Watch: adds the HIPAA Privacy Rule update (compliance July 19, 2027) and CIRCIA; corrects Utah's AI law and the advice on registering with ENISA. The CRA page states when each final report is due and which products are excluded.
 - Other facts: AI consulting market range updated to $1,500 to $25,000, with a rewritten price-comparison FAQ; the EU AI Act 2030 row clarified; RFC 9846 dated July 2026 (page and scan checklist PDF); ISO/IEC 42001 labeled Paid.
