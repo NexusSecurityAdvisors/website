@@ -75,10 +75,10 @@ test("meta refresh to returnURL counts as accepted", async () => {
 });
 
 for (const [name, body] of [
-  ["script slashes", `<script>window.location.href='${RET.replace(/\//g, "\\/")}'</script>`],
-  ["hex", `<script>location.replace("${RET.replace(/\//g, "\\x2F").replace(":", "\\x3A")}")</script>`],
-  ["unicode", `<script>location.assign("${RET.replace(/\//g, "\\u002F")}")</script>`],
-  ["HTML entities", `<meta http-equiv="refresh" content="0;url=${RET.replace(/\//g, "&#x2F;").replace(":", "&#58;")}">`],
+  ["script slashes", `<script>window.location.href='https:\\/\\/www.nexussecurityadvisors.com\\/readiness-check'</script>`],
+  ["hex", `<script>location.replace("https\\x3A\\x2F\\x2Fwww.nexussecurityadvisors.com\\x2Freadiness-check")</script>`],
+  ["unicode", `<script>location.assign("https:\\u002F\\u002Fwww.nexussecurityadvisors.com\\u002Freadiness-check")</script>`],
+  ["HTML entities", `<meta http-equiv="refresh" content="0;url=https&#58;&#x2F;&#x2F;www.nexussecurityadvisors.com&#x2F;readiness-check">`],
 ]) {
   test(`return address escaped as ${name} counts as accepted`, async () => {
     const r = await run({ status: 200, body });
