@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 # Built from parts so this file doesn't match itself when other tools scan the repo.
-_AI = r"(?:clau" r"de|anthro" r"pic|chat ?gpt|open ?ai|copi" r"lot|gemi" r"ni)"
+_AI = r"(?:clau" r"de|anthro" r"pic|chat ?gpt|open ?ai|copi" r"lot|gemi" r"ni|code" r"x|cur" r"sor)"
 RULES = [
     ("AI co-author trailer", re.compile(r"co-authored-by:[^\n]*" + _AI, re.I)),
     ("'Generated with' AI line", re.compile(r"generated (?:with|by)[^\n]{0,40}" + _AI, re.I)),
