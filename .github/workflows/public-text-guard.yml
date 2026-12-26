@@ -1,0 +1,41 @@
+name: Public text guard
+
+# Fails a PR whose title, body, commit messages, commit authors or committers break the
+# publishing rules: no AI attribution of any kind, and every commit authored and committed
+# by Dan (or GitHub or a GitHub bot). Existing history is out of scope; this checks new PRs.
+# PR text reaches the script through env vars only, never through ${{ }} inside `run:`.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    name: Public text guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - name: Self-test
+        run: python -m unittest discover -s tools/public_text_guard
+      - name: Check PR text, commits, authors and committers
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          ALLOWED_AUTHORS: 60275072+DanPazlev@users.noreply.github.com
+        run: python tools/public_text_guard/guard.py
