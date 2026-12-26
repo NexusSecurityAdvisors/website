@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26
+
+- Our Approach: in "A typical first 90 days", a line fills from week 1 to day 90 as you scroll down and empties as you scroll back up. With reduced motion set, without JavaScript and in print, the finished list shows.
+
 ## 2026-12-25
 
 - Password checker on `/resources`: padded common words, keyboard runs and repeats ("Password123456789") were rated Strong and now score Weak or lower. Random passwords containing dashes, including ones from its own generator, are no longer misread as passphrases.

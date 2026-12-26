@@ -493,3 +493,12 @@ html,body{margin:0;background:#0E131A}
 #nsa .scn[aria-selected="true"]{forced-color-adjust:none;background:Highlight;color:HighlightText}
 #nsa .mini i{border:1px solid CanvasText}
 }
+/* "A typical first 90 days": a line fills down the steps as you scroll and empties on the way up (first90). */
+@media screen and (prefers-reduced-motion:no-preference){
+#nsa .tl90.live{position:relative}
+#nsa .tl90.live .fill{position:absolute;left:0;top:0;bottom:0;width:2px;padding:0;border:0;background:var(--accent);transform:scaleY(0);transform-origin:top}
+#nsa .tl90.live .fill:before{content:none}
+#nsa .tl90.live li:before{z-index:1;background:var(--deep);box-shadow:0 0 0 2px var(--line2);transition:background .3s,box-shadow .3s}
+#nsa .tl90.live li.on:before{background:var(--accent);box-shadow:0 0 10px var(--accent)}
+}
+@media not screen{#nsa .tl90 .fill{display:none}}
