@@ -18,7 +18,7 @@ const consts = ["ZOHO_URL", "RETURN_URL", "PH_KEY"].map((n) => {
   assert.ok(m, `${n} not found`);
   return m[0];
 }).join("");
-const code = consts + ["deliverLead", "leadText", "sendLead", "zohoResult", "safeDetail", "alertLead", "phEvent", "utm"].map(pick).join("\n");
+const code = consts + ["deliverLead", "leadText", "sendLead", "zohoResult", "plain", "shape", "safeDetail", "alertLead", "phEvent", "utm"].map(pick).join("\n");
 
 const RET = "https://www.nexussecurityadvisors.com/readiness-check";
 const track = { title: "HIPAA Security Rule", framework: "HIPAA", questions: [{ id: "q1", q: "Risk analysis done?" }] };
@@ -72,6 +72,23 @@ test("200 page that redirects to returnURL counts as accepted", async () => {
 test("meta refresh to returnURL counts as accepted", async () => {
   const r = await run({ status: 200, body: `<meta http-equiv="refresh" content="0;url=${RET}?x=1">` });
   assert.strictEqual(r.ph[0].event, "readiness_lead_delivered");
+});
+
+for (const [name, body] of [
+  ["script slashes", `<script>window.location.href='https:\\/\\/www.nexussecurityadvisors.com\\/readiness-check'</script>`],
+  ["hex", `<script>location.replace("https\\x3A\\x2F\\x2Fwww.nexussecurityadvisors.com\\x2Freadiness-check")</script>`],
+  ["unicode", `<script>location.assign("https:\\u002F\\u002Fwww.nexussecurityadvisors.com\\u002Freadiness-check")</script>`],
+  ["HTML entities", `<meta http-equiv="refresh" content="0;url=https&#58;&#x2F;&#x2F;www.nexussecurityadvisors.com&#x2F;readiness-check">`],
+]) {
+  test(`return address escaped as ${name} counts as accepted`, async () => {
+    const r = await run({ status: 200, body });
+    assert.strictEqual(r.ph[0].event, "readiness_lead_delivered");
+  });
+}
+
+test("an unrecognized page is logged by its shape only, never its text", async () => {
+  const r = await run({ status: 200, body: `<form>Pat Example</form><a href="${RET}">back</a><script>1</script>` });
+  assert.strictEqual(r.ph[0].properties.zoho_detail, "page[return,form,script]");
 });
 
 for (const [name, zoho] of [

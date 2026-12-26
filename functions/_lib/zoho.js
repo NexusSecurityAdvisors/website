@@ -16,12 +16,31 @@ export function zohoResult(status, location, body, returnUrl) {
     return { accepted: false, status, detail: "redirect:" + (host || "none").slice(0, 100) };
   }
   if (status >= 200 && status < 300) {
-    const redirects = String(body).matchAll(/(?:http-equiv=["']?refresh["']?[^>]*?url=|location(?:\.href)?\s*=\s*|location\.(?:replace|assign)\(\s*)["']?(https?:\/\/[^"'\s;>)]+)/gi);
+    const page = plain(body);
+    const redirects = page.matchAll(/(?:http-equiv=["']?refresh["']?[^>]*?url=|location(?:\.href)?\s*=\s*|location\.(?:replace|assign)\(\s*)["']?(https?:\/\/[^"'\s;>)]+)/gi);
     for (const m of redirects) if (back(m[1])) return { accepted: true, status, detail: "page" };
-    const t = String(body).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-    return { accepted: false, status, detail: "page:" + t.slice(0, 100) };
+    const t = page.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    return { accepted: false, status, detail: "page" + shape(page, returnUrl) + ":" + t.slice(0, 100) };
   }
   return { accepted: false, status, detail: "http" };
+}
+
+// Zoho may write the return address escaped for script or HTML (https:\/\/, \x2F, \u002F, &#x2F;).
+// Only the characters of an address are decoded, so escaped visitor input cannot turn into markup.
+function plain(body) {
+  const ch = (n, m) => ("/:.-?&".includes(String.fromCharCode(n)) ? String.fromCharCode(n) : m);
+  return String(body)
+    .replace(/&#x([0-9a-f]{1,6});|\\x([0-9a-f]{2})|\\u([0-9a-f]{4})/gi, (m, a, b, c) => ch(parseInt(a || b || c, 16), m))
+    .replace(/&#(\d{1,7});/g, (m, d) => ch(Number(d), m))
+    .replace(/\\\//g, "/").replace(/&amp;/gi, "&");
+}
+
+// Fixed words describing a page we did not recognize, so the log says what to look for without quoting it.
+function shape(page, returnUrl) {
+  const has = [["return", page.includes(new URL(returnUrl).pathname)], ["location", /location/i.test(page)],
+    ["refresh", /http-equiv=["']?refresh/i.test(page)], ["form", /<form/i.test(page)], ["script", /<script/i.test(page)],
+    ["empty", !page.trim()]].filter((x) => x[1]).map((x) => x[0]);
+  return "[" + has.join(",") + "]";
 }
 
 // The part of a result that is safe to log: the start of an unexpected page could echo visitor input.
