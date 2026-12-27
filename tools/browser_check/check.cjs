@@ -36,6 +36,7 @@ async function open(browser, size, url, options = {}) {
     if (from && !from.startsWith(BASE)) return; // a request this script cut off
     // tools/serve.py strips the report address so local runs send no reports; WebKit notes that on every page.
     if (/delivered in report-only mode, but does not specify/i.test(m.text())) return;
+    if (shooting.has(page) && /refused to apply a stylesheet/i.test(m.text())) return;
     if (/content.security.policy|refused to|blocked by/i.test(m.text())) check(false, `${size} ${url}: ${m.text().slice(-300)}`);
   });
   page.on("response", (r) => { if (r.url().startsWith(BASE) && r.status() >= 400) check(false, `${size} ${url}: ${r.status()} ${r.url()}`); });
@@ -45,8 +46,10 @@ async function open(browser, size, url, options = {}) {
 }
 const scrollTo = async (page, y) => { await page.evaluate((v) => window.scrollTo({ top: v, behavior: "instant" }), y); await page.waitForTimeout(1100); };
 const topOf = (page, sel) => page.evaluate((s) => document.querySelector(s).getBoundingClientRect().top + scrollY, sel);
-// caret "initial" keeps Playwright from adding a style tag, which the site's security policy would refuse in WebKit.
-const shoot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png`, caret: "initial" });
+// Playwright adds a style tag for each WebKit screenshot, which the site's security policy refuses. Only that message, only
+// while a screenshot is taken, is ignored; every page is also opened without one in everyPage().
+const shooting = new WeakSet();
+const shoot = async (page, name) => { shooting.add(page); await page.screenshot({ path: `${OUT}/${name}.png` }); await page.waitForTimeout(200); shooting.delete(page); };
 const press = (locator, size) => (size === "phone" ? locator.tap() : locator.click());
 
 async function everyPage(browser, size) {

@@ -3,6 +3,7 @@
 ## 2026-12-27
 
 - Checks: every pull request that changes the site now opens all pages in Safari's and Firefox's engines at phone and desktop size, and tries the scroll effects, menu, Readiness Check, calculator and request form (`tools/browser_check`). Until now only Chrome was tested.
+- Checks: the Safari check no longer fails on the style tag that Playwright itself adds when it takes a screenshot.
 
 ## 2026-12-26
 
