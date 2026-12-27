@@ -1,0 +1,6 @@
+{
+  "name": "browser-check",
+  "private": true,
+  "description": "Playwright for tools/browser_check/check.cjs",
+  "dependencies": { "playwright": "1.63.0" }
+}

@@ -8,3 +8,6 @@ dist-worker/
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Screenshots from tools/browser_check
+browser-shots/

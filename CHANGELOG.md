@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-27
+
+- Checks: every pull request that changes the site now opens all pages in Safari's and Firefox's engines at phone and desktop size, and tries the scroll effects, menu, Readiness Check, calculator and request form (`tools/browser_check`). Until now only Chrome was tested.
+
 ## 2026-12-26
 
 - Our Approach: in "A typical first 90 days", a line fills from week 1 to day 90 as you scroll down and empties as you scroll back up. With reduced motion set, without JavaScript and in print, the finished list shows.
