@@ -55,6 +55,8 @@ respect_dnt: true, // honour Do Not Track
 disable_surveys: true, // no PostHog surveys on this site; not in the bundle
 advanced_disable_feature_flags: true, // no flags or experiments in this project; skips the /flags call and flag code (#133)
 capture_dead_clicks: false, // ~1 event a week; not in the bundle, so heatmaps cannot load it either (#133, #200)
+capture_heatmaps: false, // off until the privacy notice covers heatmaps; the PostHog project setting is ignored
+capture_exceptions: false, // same for automatic error reports. Both are still in the bundle, so deleting these two lines turns them back on
 capture_performance: { web_vitals: false }, // real-user web vitals off; not in the bundle (#133)
 cookieless_mode: NSA_EU ? 'always' : 'never', // Europe: no cookies or local/session storage; needs "Cookieless server hash mode" on in the PostHog project
 extensionClasses: window.nsaPosthog.extensions, // the bundle has no default features; these are the ones we ship
