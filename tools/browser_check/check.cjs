@@ -34,14 +34,19 @@ async function open(browser, size, url, options = {}) {
     if (m.type() !== "error") return;
     const from = m.location().url || "";
     if (from && !from.startsWith(BASE)) return; // a request this script cut off
-    if (/content.security.policy|refused to|blocked by/i.test(m.text())) check(false, `${size} ${url}: ${m.text().slice(0, 300)}`);
+    // tools/serve.py strips the report address so local runs send no reports; WebKit notes that on every page.
+    if (/delivered in report-only mode, but does not specify/i.test(m.text())) return;
+    if (/content.security.policy|refused to|blocked by/i.test(m.text())) check(false, `${size} ${url}: ${m.text().slice(-300)}`);
   });
   page.on("response", (r) => { if (r.url().startsWith(BASE) && r.status() >= 400) check(false, `${size} ${url}: ${r.status()} ${r.url()}`); });
   await page.goto(BASE + url, { waitUntil: "load" });
+  await page.evaluate(() => document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 300)))); // positions settle
   return page;
 }
 const scrollTo = async (page, y) => { await page.evaluate((v) => window.scrollTo({ top: v, behavior: "instant" }), y); await page.waitForTimeout(1100); };
 const topOf = (page, sel) => page.evaluate((s) => document.querySelector(s).getBoundingClientRect().top + scrollY, sel);
+// caret "initial" keeps Playwright from adding a style tag, which the site's security policy would refuse in WebKit.
+const shoot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png`, caret: "initial" });
 const press = (locator, size) => (size === "phone" ? locator.tap() : locator.click());
 
 async function everyPage(browser, size) {
@@ -64,11 +69,12 @@ const behaviors = {
   async "What to expect cards"(browser, size) {
     const page = await open(browser, size, "/get-started");
     const top = await topOf(page, ".expect"), h = SIZES[size].height;
-    const shown = () => page.evaluate(() => [...document.querySelectorAll(".expect > div")].map((d) => Number(getComputedStyle(d).opacity) > 0.95));
+    const cards = () => page.evaluate(() => [...document.querySelectorAll(".expect > div")].map((d) => ({ opacity: Number(getComputedStyle(d).opacity), top: Math.round(d.getBoundingClientRect().top) })));
+    const shown = async () => (await cards()).map((c) => c.opacity > 0.95);
     await scrollTo(page, Math.max(0, top - h * 1.2));
-    check((await shown()).every((v) => !v), `${size}: cards should be hidden before they are reached`);
+    check((await shown()).every((v) => !v), `${size}: cards should be hidden before they are reached (${JSON.stringify(await cards())})`);
     await scrollTo(page, top + 50);
-    await page.screenshot({ path: `${OUT}/${size}-cards.png` });
+    await shoot(page, `${size}-cards`);
     await scrollTo(page, await page.evaluate(() => document.documentElement.scrollHeight));
     check((await shown()).every(Boolean), `${size}: cards should all show once passed`);
     await scrollTo(page, Math.max(0, top - h * 1.2));
@@ -79,16 +85,17 @@ const behaviors = {
     const page = await open(browser, size, "/approach");
     const top = await topOf(page, ".tl90"), h = SIZES[size].height;
     const state = () => page.evaluate(() => ({ fill: new DOMMatrix(getComputedStyle(document.querySelector(".tl90 .fill")).transform).d, on: document.querySelectorAll(".tl90 .on").length }));
-    await scrollTo(page, top - h);
+    const peek = top - h + 10; // only the first pixels of the list are on screen
+    await scrollTo(page, peek);
     check((await state()).fill === 0, `${size}: line should start empty`);
     await scrollTo(page, top - h * 0.35);
     const mid = await state();
     check(mid.fill > 0.2 && mid.fill < 0.9 && mid.on > 0 && mid.on < 5, `${size}: line should be part way (${JSON.stringify(mid)})`);
-    await page.screenshot({ path: `${OUT}/${size}-line.png` });
+    await shoot(page, `${size}-line`);
     await scrollTo(page, top + h * 2);
     const end = await state();
     check(end.fill === 1 && end.on === 5, `${size}: line should be full (${JSON.stringify(end)})`);
-    await scrollTo(page, top - h);
+    await scrollTo(page, peek);
     check((await state()).on === 0, `${size}: line should empty on the way up`);
     await page.context().close();
   },
@@ -107,10 +114,10 @@ const behaviors = {
       await press(button, size);
       check(await page.locator("#mainnav a").first().isVisible(), `${size}: menu should open`);
       await page.waitForTimeout(400);
-      await page.screenshot({ path: `${OUT}/${size}-menu.png` });
+      await shoot(page, `${size}-menu`);
       await page.keyboard.press("Escape");
       check((await button.getAttribute("aria-expanded")) === "false", `${size}: Escape should close the menu`);
-    } else await page.screenshot({ path: `${OUT}/${size}-home.png` });
+    } else await shoot(page, `${size}-home`);
     await page.context().close();
   },
   async "Framework strip pause"(browser, size) {
@@ -133,7 +140,7 @@ const behaviors = {
     for (let i = 0, n = await groups.count(); i < n; i++) await press(groups.nth(i).locator("label").first(), size);
     await press(page.locator("#rc-next"), size);
     check((await page.locator("#rc-pscore").textContent()) === "100%", `${size}: Readiness Check should score 100% when every answer is the first one`);
-    await page.screenshot({ path: `${OUT}/${size}-readiness.png` });
+    await shoot(page, `${size}-readiness`);
     await page.context().close();
   },
   async "Downtime calculator"(browser, size) {
