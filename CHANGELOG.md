@@ -5,6 +5,7 @@
 - Analytics: click and scroll heatmaps and automatic script error reports are off until the privacy notice covers them. Page views, button and form events, and the reports that say whether a request was delivered are unchanged.
 - Checks: every pull request that changes the site now opens all pages in Safari's and Firefox's engines at phone and desktop size, and tries the scroll effects, menu, Readiness Check, calculator and request form (`tools/browser_check`). Until now only Chrome was tested.
 - Checks: the Safari check no longer fails on the style tag that Playwright itself adds when it takes a screenshot.
+- Copy: `/cyber-readiness-assessment`, `/partners` and the sample report PDF now match the independence policy on vendor referral fees: any fee is disclosed before the client decides.
 
 ## 2026-12-26
 
