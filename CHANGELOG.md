@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29
+
+- `/resources`: the NIST SP 800-171 Rev. 3 card says that defense contracts still use Rev. 2.
+- Docs: a one-line PostHog filter for automated visits that works on every page.
+
 ## 2026-12-27
 
 - Facts: the ISC2 Certified in Cybersecurity exam is listed as paid on `/careers` and `/resources`, now that ISC2 has closed its free program. `/personal-security` and five of its PDFs are corrected on Windows Find My Device (locates and locks, does not erase), Quick Share, SIM PINs, Lockdown Mode, Stolen Device Protection, the order of first-hour steps and California's DROP platform, and no longer claim that every step is free or built in.
