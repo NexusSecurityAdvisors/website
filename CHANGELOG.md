@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31
+
+- Pricing: `/ai-consulting` and `/get-started` now publish the $350 hourly rate for work outside a plan or project, approved by the client before it starts.
+
 ## 2026-12-27
 
 - Facts: the ISC2 Certified in Cybersecurity exam is listed as paid on `/careers` and `/resources`, now that ISC2 has closed its free program. `/personal-security` and five of its PDFs are corrected on Windows Find My Device (locates and locks, does not erase), Quick Share, SIM PINs, Lockdown Mode, Stolen Device Protection, the order of first-hour steps and California's DROP platform, and no longer claim that every step is free or built in.
