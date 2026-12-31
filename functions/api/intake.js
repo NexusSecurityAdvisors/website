@@ -16,10 +16,10 @@
  *   LEAD_SINK           set to "off" only for local testing (skips the Zoho POST).
  *   ALLOWED_ORIGINS     optional, comma-separated; defaults to the production hostnames.
  *   ZEPTO_TOKEN         secret, ZeptoMail "Send Mail" token. When set, the visitor gets a fixed
- *                       acknowledgment and we get a new-lead alert. Unset = neither is sent.
+ *                       acknowledgment email after Zoho accepts the lead. Unset = no email.
  *   ACK_FROM            optional sender (default info@nexussecurityadvisors.com; must be a
  *                       verified ZeptoMail sender). ZEPTO_URL optional (EU/IN data centers).
- *   LEAD_ALERT_TO       optional inbox for new-lead and undelivered-lead alerts (default info@nexussecurityadvisors.com).
+ *   LEAD_ALERT_TO       optional inbox for undelivered-lead alerts (default info@nexussecurityadvisors.com).
  *
  * Zoho answers a rejected form with 200 or a redirect too, so a reply counts as accepted only when it
  * sends the browser back to RETURN_URL. Otherwise the request is kept in KV (lead:failed:intake:*, 30
@@ -151,15 +151,12 @@ export async function onRequestPost(context) {
     if (!(unclear && (kept === "kv" || emailed === "sent"))) return json({ error: "upstream", message: "Something went wrong sending your request. Please try again, or email it to info@nexussecurityadvisors.com." }, 502);
   }
 
-  // ---- 6. emails: an acknowledgment to the visitor and, when Zoho accepted the lead, an alert to us
-  // (holdLead already alerted us otherwise). Only for requests that passed Turnstile + rate limits.
-  // Runs after the response (waitUntil), so a mail outage never fails or slows a real submission.
+  // ---- 6. acknowledgment email to the visitor. Only after Zoho accepted the lead, and only for
+  // requests that passed Turnstile + rate limits above. Runs after the response (waitUntil), so a
+  // mail outage never fails or slows a real submission. The delivery event says whether it was sent.
   context.waitUntil((async () => {
-    const [ack, alert] = await Promise.all([
-      mailResult(env, "ack", () => sendAck(env, fields.Email)),
-      r.accepted ? mailResult(env, "alert", () => sendLeadAlert(env, fields)) : null,
-    ]);
-    if (r.accepted && r.detail !== "sink_off") await phEvent("intake", "intake_lead_delivered", { zoho_status: r.status, ack, alert });
+    const ack = await sendAck(env, fields.Email).catch((e) => { console.log("ack_error", String(e && e.message)); return "error"; });
+    if (r.accepted && r.detail !== "sink_off") await phEvent("intake", "intake_lead_delivered", { zoho_status: r.status, ack });
   })());
   return json({ ok: true });
 }
@@ -209,29 +206,8 @@ ACK.html =
   ACK.text.split("\n\n").map((p) => "<p>" + p.replace(/\n/g, "<br>").replace(/(https:\/\/\S+)/, '<a href="$1" style="color:#1E5AA8">$1</a>') + "</p>").join("") +
   "</div>";
 
-// "sent", "error" or "unconfigured", so the delivery event shows when nobody was emailed.
-async function mailResult(env, name, send) {
-  if (!env.ZEPTO_TOKEN || env.LEAD_SINK === "off") return "unconfigured"; // or local testing
-  try { await send(); console.log(name + "_sent"); return "sent"; }
-  catch (e) { console.log(name + "_error", String(e && e.message)); return "error"; }
-}
-
-// New-lead alert to our own inbox. Who and how to reach them only; the request itself stays in Zoho.
-async function sendLeadAlert(env, fields) {
-  const name = [fields["First Name"], fields["Last Name"]].filter(Boolean).join(" ");
-  await sendMail(env, {
-    from: { address: env.ACK_FROM || "info@nexussecurityadvisors.com", name: "Nexus website" },
-    to: [{ email_address: { address: env.LEAD_ALERT_TO || "info@nexussecurityadvisors.com" } }],
-    reply_to: [{ address: fields.Email }],
-    subject: "New consultation request",
-    textbody: [
-      "A new request is in Zoho CRM (Leads, status New Inquiry). Reply to this email to answer the visitor.", "",
-      `Name: ${name}`, `Company: ${fields.Company}`, `Email: ${fields.Email}`, `Phone: ${fields.Phone || "not given"}`,
-    ].join("\n"),
-  });
-}
-
 async function sendAck(env, to) {
+  if (!env.ZEPTO_TOKEN || env.LEAD_SINK === "off") return "unconfigured"; // or local testing
   const from = env.ACK_FROM || "info@nexussecurityadvisors.com";
   await sendMail(env, {
     from: { address: from, name: "Nexus Security Advisors" },
@@ -241,6 +217,8 @@ async function sendAck(env, to) {
     textbody: ACK.text,
     htmlbody: ACK.html,
   });
+  console.log("ack_sent");
+  return "sent";
 }
 
 async function sendMail(env, message) {

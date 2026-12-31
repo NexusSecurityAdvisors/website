@@ -2,7 +2,7 @@
 
 ## 2026-12-31
 
-- Consultation form: when Zoho accepts a request and `ZEPTO_TOKEN` is set, info@ now gets an alert email (name, company and contact details; the request itself stays in Zoho). Before, only requests Zoho did not confirm raised one. The `intake_lead_delivered` event now says whether the visitor's acknowledgment and our alert were `sent`, failed (`error`) or could not be sent because `ZEPTO_TOKEN` is missing (`unconfigured`).
+- Lead tracking: the `intake_lead_delivered` event now says whether the visitor's acknowledgment email was `sent`, failed (`error`) or could not be sent because `ZEPTO_TOKEN` is missing (`unconfigured`). Before, a missing token was silent. A test now covers Zoho's confirmation page with an escaped return address on this form.
 
 ## 2026-12-27
 

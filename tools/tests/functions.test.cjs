@@ -51,27 +51,23 @@ async function call(handler, url, body, env = {}, zoho = {}, headers = {}) {
 const lead = { fields: { "First Name": "Pat", "Last Name": "Example", Email: "pat@example.com", Company: "Example Co", LEADCF6: "Need help" }, consent: true, elapsed: 20000, "cf-turnstile-response": "t" };
 const intake = async (zoho, env) => call((await load("functions/api/intake.js")).onRequestPost, "/api/intake", lead, env, zoho);
 
-test("intake: redirect back to the site is accepted, nothing kept, visitor acknowledged and we are alerted", async () => {
+test("intake: redirect back to the site is accepted, nothing kept, visitor acknowledged", async () => {
   const r = await intake({ status: 302, location: SITE + "/get-started?submitted=1" }, { ZEPTO_TOKEN: "t" });
   assert.strictEqual(r.status, 200);
   assert.strictEqual(r.held.length, 0);
-  assert.deepStrictEqual(r.mail.map((m) => m.to[0].email_address.address).sort(), ["info@nexussecurityadvisors.com", "pat@example.com"]);
-  const alert = r.mail.find((m) => m.subject === "New consultation request");
-  assert.strictEqual(alert.reply_to[0].address, "pat@example.com");
-  assert.match(alert.textbody, /Pat Example[\s\S]*Example Co/);
-  assert.ok(!alert.textbody.includes("Need help"), "the request text stays in Zoho");
+  assert.deepStrictEqual(r.mail.map((m) => m.to[0].email_address.address), ["pat@example.com"]);
 });
 
-test("intake: a delivered lead reports whether its emails went out, without visitor data", async () => {
-  const ok = { status: 200, body: `<script>window.location.href="${SITE.replace(/\//g, "\\/")}\\/get-started?submitted=1"</script>` };
-  for (const [z, env, want] of [[ok, {}, "unconfigured"], [{ ...ok, mailDown: true }, { ZEPTO_TOKEN: "t" }, "error"], [ok, { ZEPTO_TOKEN: "t" }, "sent"]]) {
+test("intake: a delivered lead reports whether the acknowledgment went out, without visitor data", async () => {
+  // Zoho's 200 confirmation page with the return address in escaped form, as on 2026-12-25
+  const ok = { status: 200, body: String.raw`<script>window.location.href="https:\/\/www.nexussecurityadvisors.com\/get-started?submitted=1"</script>` };
+  for (const [z, env, ack] of [[ok, {}, "unconfigured"], [{ ...ok, mailDown: true }, { ZEPTO_TOKEN: "t" }, "error"], [ok, { ZEPTO_TOKEN: "t" }, "sent"]]) {
     const r = await intake(z, env);
     assert.strictEqual(r.status, 200);
     assert.strictEqual(r.held.length, 0);
     const ev = r.calls.filter((c) => c.host === "us.i.posthog.com").map((c) => c.init.body);
     assert.strictEqual(ev.length, 1);
-    const { event, properties: p } = JSON.parse(ev[0]);
-    assert.deepStrictEqual([event, p.ack, p.alert], ["intake_lead_delivered", want, want]);
+    assert.deepStrictEqual([JSON.parse(ev[0]).event, JSON.parse(ev[0]).properties.ack], ["intake_lead_delivered", ack]);
     assert.ok(!/pat|example/i.test(ev[0]), "no visitor data in the event");
   }
 });
