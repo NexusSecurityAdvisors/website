@@ -18,7 +18,7 @@ const consts = ["ZOHO_URL", "RETURN_URL", "PH_KEY"].map((n) => {
   assert.ok(m, `${n} not found`);
   return m[0];
 }).join("");
-const code = consts + ["deliverLead", "leadText", "sendLead", "zohoResult", "plain", "shape", "safeDetail", "alertLead", "phEvent", "utm"].map(pick).join("\n");
+const code = consts + ["deliverLead", "leadText", "sendLead", "zohoResult", "plain", "shape", "around", "safeDetail", "alertLead", "phEvent", "utm"].map(pick).join("\n");
 
 const RET = "https://www.nexussecurityadvisors.com/readiness-check";
 const track = { title: "HIPAA Security Rule", framework: "HIPAA", questions: [{ id: "q1", q: "Risk analysis done?" }] };
@@ -88,7 +88,16 @@ for (const [name, body] of [
 
 test("an unrecognized page is logged by its shape only, never its text", async () => {
   const r = await run({ status: 200, body: `<form>Pat Example</form><a href="${RET}">back</a><script>1</script>` });
-  assert.strictEqual(r.ph[0].properties.zoho_detail, "page[return,form,script]");
+  const detail = r.ph[0].properties.zoho_detail;
+  assert.ok(detail.startsWith("page[return,form,script]{"), detail);
+  assert.doesNotMatch(detail, /Pat|Example/);
+});
+
+test("the code around the return address is logged with every other word masked", async () => {
+  const r = await run({ status: 200, body: `<script>var n="Pat Example pat@example.com 555-0100: \u00c9";window.open("${RET}","_self")</script>` });
+  const detail = r.ph[0].properties.zoho_detail;
+  assert.match(detail, /window\.open\("https \/\/x\.x\.x@","_self"\)/);
+  assert.doesNotMatch(detail, /Pat|example|555|0100|\u00c9|nexus/i);
 });
 
 for (const [name, zoho] of [
