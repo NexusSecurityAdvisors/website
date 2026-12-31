@@ -19,6 +19,9 @@ export function zohoResult(status, location, body, returnUrl) {
     const page = plain(body);
     const redirects = page.matchAll(/(?:http-equiv=["']?refresh["']?[^>]*?url=|location(?:\.href)?\s*=\s*|location\.(?:replace|assign)\(\s*)["']?(https?:\/\/[^"'\s;>)]+)/gi);
     for (const m of redirects) if (back(m[1])) return { accepted: true, status, detail: "page" };
+    // Since December 2026 the address sits in an attribute that Zoho's script reads: <... x-action="x-self" x-url="https://...">.
+    const attributes = page.matchAll(/[\w-]+-action=["'][\w-]+-self["']\s[^<>]*?[\w-]+-url=["'](https?:\/\/[^"'\s<>]+)["']/gi);
+    for (const m of attributes) if (back(m[1])) return { accepted: true, status, detail: "attribute" };
     const t = page.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
     return { accepted: false, status, detail: "page" + shape(page, returnUrl) + ":" + t.slice(0, 100) };
   }
