@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-31
+
+- Lead tracking: the `intake_lead_delivered` event now says whether the visitor's acknowledgment email was `sent`, failed (`error`) or could not be sent because `ZEPTO_TOKEN` is missing (`unconfigured`). Before, a missing token was silent. A test now covers Zoho's confirmation page with an escaped return address on this form.
+
 ## 2026-12-30
 
 - New page `/insurance-readiness-sprint`: what the fixed-scope review covers, what we ask for and common questions, with a sample report for a made-up company and the full request list as PDFs. Linked from `/services` and `/cyber-insurance-readiness-check`.

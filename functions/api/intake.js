@@ -150,12 +150,14 @@ export async function onRequestPost(context) {
     const unclear = r.timeout || (r.status >= 200 && r.status < 400);
     if (!(unclear && (kept === "kv" || emailed === "sent"))) return json({ error: "upstream", message: "Something went wrong sending your request. Please try again, or email it to info@nexussecurityadvisors.com." }, 502);
   }
-  if (r.accepted && r.detail !== "sink_off") context.waitUntil(phEvent("intake", "intake_lead_delivered", { zoho_status: r.status }));
 
   // ---- 6. acknowledgment email to the visitor. Only after Zoho accepted the lead, and only for
   // requests that passed Turnstile + rate limits above. Runs after the response (waitUntil), so a
-  // mail outage never fails or slows a real submission. No-op until ZEPTO_TOKEN is set.
-  context.waitUntil(sendAck(env, fields.Email).catch((e) => console.log("ack_error", String(e && e.message))));
+  // mail outage never fails or slows a real submission. The delivery event says whether it was sent.
+  context.waitUntil((async () => {
+    const ack = await sendAck(env, fields.Email).catch((e) => { console.log("ack_error", String(e && e.message)); return "error"; });
+    if (r.accepted && r.detail !== "sink_off") await phEvent("intake", "intake_lead_delivered", { zoho_status: r.status, ack });
+  })());
   return json({ ok: true });
 }
 
@@ -205,7 +207,7 @@ ACK.html =
   "</div>";
 
 async function sendAck(env, to) {
-  if (!env.ZEPTO_TOKEN || env.LEAD_SINK === "off") return; // not configured, or local testing
+  if (!env.ZEPTO_TOKEN || env.LEAD_SINK === "off") return "unconfigured"; // or local testing
   const from = env.ACK_FROM || "info@nexussecurityadvisors.com";
   await sendMail(env, {
     from: { address: from, name: "Nexus Security Advisors" },
@@ -216,6 +218,7 @@ async function sendAck(env, to) {
     htmlbody: ACK.html,
   });
   console.log("ack_sent");
+  return "sent";
 }
 
 async function sendMail(env, message) {
