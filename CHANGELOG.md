@@ -3,6 +3,7 @@
 ## 2026-12-31
 
 - Pricing: `/ai-consulting` and `/get-started` now publish hourly rates: $250 for ongoing work under a monthly plan, and $350 for one-off work, approved by the client before it starts.
+- Lead tracking: the `intake_lead_delivered` event now says whether the visitor's acknowledgment email was `sent`, failed (`error`) or could not be sent because `ZEPTO_TOKEN` is missing (`unconfigured`). Before, a missing token was silent. A test now covers Zoho's confirmation page with an escaped return address on this form.
 
 ## 2026-12-27
 
