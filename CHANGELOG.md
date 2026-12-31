@@ -8,6 +8,7 @@
 - Lead tracking: when Zoho's confirmation page is not recognized, the failure event now also shows the code around the return address, with every word outside a fixed list masked, so the check can be corrected. Two test leads that did arrive were logged as failed.
 - Lead tracking: the `intake_lead_delivered` event now says whether the visitor's acknowledgment email was `sent`, failed (`error`) or could not be sent because `ZEPTO_TOKEN` is missing (`unconfigured`). Before, a missing token was silent. A test now covers Zoho's confirmation page with an escaped return address on this form.
 - `/resources`: library sections that have not rendered yet now reserve their real height, so the page jumps less while scrolling and passes the touch target check (#205).
+- `/about`: names Talon Cyber as a separate sister firm with the same founder and says which firm to use for what, matching Talon's own wording.
 
 ## 2026-12-30
 
