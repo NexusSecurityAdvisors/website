@@ -566,3 +566,11 @@ html,body{margin:0;background:#0E131A}
 #nsa .rsec{content-visibility:auto;contain-intrinsic-size:auto 440px}
 @media(max-width:600px){#nsa .rsec{contain-intrinsic-size:auto 298px}}
 @media print{#nsa .rsec{content-visibility:visible}}
+/* Heights to reserve for library sections that have not rendered yet. They must cover the real heights: a section that
+   overflows its placeholder overlaps the next one, which fails the touch target check (#205). */
+#nsa .rsec{contain-intrinsic-size:auto 560px}
+#nsa #red{contain-intrinsic-size:auto 1270px}
+#nsa #passwords,#nsa #phish{contain-intrinsic-size:auto 870px}
+#nsa #bounty{contain-intrinsic-size:auto 700px}
+@media(max-width:1000px){#nsa .rsec{contain-intrinsic-size:auto 770px}#nsa #red{contain-intrinsic-size:auto 1780px}#nsa #passwords{contain-intrinsic-size:auto 1080px}#nsa :is(#phish,#bounty){contain-intrinsic-size:auto 1260px}}
+@media(max-width:600px){#nsa .rsec{contain-intrinsic-size:auto 500px}#nsa #red{contain-intrinsic-size:auto 2200px}#nsa :is(#passwords,#bounty){contain-intrinsic-size:auto 1070px}#nsa #phish{contain-intrinsic-size:auto 1310px}}

@@ -102,6 +102,12 @@ const behaviors = {
     check((await state()).on === 0, `${size}: line should empty on the way up`);
     await page.context().close();
   },
+  async "Library placeholders"(browser, size) {
+    const page = await open(browser, size, "/resources");
+    const over = await page.evaluate(() => [...document.querySelectorAll(".rsec")].filter((s) => { const reserved = s.getBoundingClientRect().height; s.style.contentVisibility = "visible"; const real = s.getBoundingClientRect().height; s.style.contentVisibility = ""; return real > reserved + 1; }).map((s) => s.id));
+    check(!over.length, `${size}: library sections taller than the space reserved for them: ${over.join(", ")}`);
+    await page.context().close();
+  },
   async "Reduced motion"(browser, size) {
     let page = await open(browser, size, "/get-started", { reducedMotion: "reduce" });
     check(await page.evaluate(() => [...document.querySelectorAll(".expect > div")].every((d) => getComputedStyle(d).opacity === "1")), `${size}: reduced motion should show every card`);
