@@ -2,7 +2,7 @@
 
 ## 2026-12-31
 
-- Pricing: `/ai-consulting` and `/get-started` now publish the $350 hourly rate for work outside a plan or project, approved by the client before it starts.
+- Pricing: `/ai-consulting` and `/get-started` now publish hourly rates: $250 for ongoing work under a monthly plan, and $350 for one-off work, approved by the client before it starts.
 
 ## 2026-12-27
 
