@@ -63,4 +63,19 @@ function onView(el,fn,th){if(!el)return;if(!('IntersectionObserver' in window)){
   btn.addEventListener('click',function(){paused=!paused;btn.setAttribute('aria-pressed',paused?'true':'false');
     btn.textContent=paused?'Play animation':'Pause animation';if(paused){stop();}else if(visible){cycle();}});
 })();
+
+/* Seasonal snow on the hero. Set on:false to switch it off. The script is fetched only in season, after the visitor's first
+   move, scroll, touch or key press, and never with reduced motion or once a visitor has turned it off. */
+(function(){
+  var SNOW={on:true,from:[12,1],to:[1,31],src:'/js/snow-c12816f75b.js',offKey:'nsa_snow_off',phoneWidth:640,
+    ledges:'#nsa .hmock svg, #nsa .hero .ctas .btn, #nsa .stats .wrap',keepClear:'#nsa .hcopy > :not(.ctas), #nsa .hero .ctas .btn, #nsa .hmock',
+    depth:{phone:24,desktop:40},flakes:{phone:50,desktop:120}};
+  var hero=document.querySelector('#nsa .hero'),d=new Date(),day=(d.getMonth()+1)*100+d.getDate(),off=false;
+  try{off=sessionStorage.getItem(SNOW.offKey)==='1';}catch(e){}
+  if(!SNOW.on||!hero||reduce||off||(day<SNOW.from[0]*100+SNOW.from[1]&&day>SNOW.to[0]*100+SNOW.to[1])) return;
+  var first=['pointermove','scroll','touchstart','keydown'];
+  function go(){first.forEach(function(e){removeEventListener(e,go);});
+    var s=document.createElement('script');s.src=SNOW.src;s.onload=function(){hero.nexusSnow=window.NexusSnow(hero,SNOW);};document.head.appendChild(s);}
+  first.forEach(function(e){addEventListener(e,go,{passive:true});});
+})();
 })();

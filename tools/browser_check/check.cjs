@@ -24,11 +24,12 @@ const problems = [];
 let checks = 0;
 const check = (ok, what) => { checks++; if (!ok) { problems.push(what); console.log("FAIL", what); } };
 
-async function open(browser, size, url, options = {}) {
+async function open(browser, size, url, { date, ...options } = {}) {
   const phone = size === "phone";
   const context = await browser.newContext({ viewport: SIZES[size], hasTouch: phone, ...(engine === "firefox" ? {} : { isMobile: phone }), ...options });
   await context.route((u) => u.origin !== BASE, (route) => route.abort());
   const page = await context.newPage();
+  if (date) await page.clock.setFixedTime(new Date(date));
   page.on("pageerror", (e) => check(false, `${size} ${url}: script error: ${e.message}`));
   page.on("console", (m) => {
     if (m.type() !== "error") return;
@@ -102,12 +103,59 @@ const behaviors = {
     check((await state()).on === 0, `${size}: line should empty on the way up`);
     await page.context().close();
   },
+  async "Library placeholders"(browser, size) {
+    const page = await open(browser, size, "/resources");
+    const over = await page.evaluate(() => [...document.querySelectorAll(".rsec")].filter((s) => { const reserved = s.getBoundingClientRect().height; s.style.contentVisibility = "visible"; const real = s.getBoundingClientRect().height; s.style.contentVisibility = ""; return real > reserved + 1; }).map((s) => s.id));
+    check(!over.length, `${size}: library sections taller than the space reserved for them: ${over.join(", ")}`);
+    await page.context().close();
+  },
   async "Reduced motion"(browser, size) {
     let page = await open(browser, size, "/get-started", { reducedMotion: "reduce" });
     check(await page.evaluate(() => [...document.querySelectorAll(".expect > div")].every((d) => getComputedStyle(d).opacity === "1")), `${size}: reduced motion should show every card`);
     await page.context().close();
     page = await open(browser, size, "/approach", { reducedMotion: "reduce" });
     check(!(await page.evaluate(() => document.querySelector(".tl90 .fill"))), `${size}: reduced motion should leave the list as is`);
+    await page.context().close();
+  },
+  async "Hero snow"(browser, size) {
+    const winter = "2027-01-05T12:00:00", loaded = (page) => page.evaluate(() => performance.getEntriesByType("resource").some((r) => /\/js\/snow-/.test(r.name)));
+    const nudge = async (page) => { await page.keyboard.press("Shift"); await page.waitForTimeout(700); };
+    for (const [why, options] of [["out of season", { date: "2027-02-01T12:00:00" }], ["with reduced motion", { date: winter, reducedMotion: "reduce" }]]) {
+      const page = await open(browser, size, "/", options);
+      await nudge(page);
+      check(!(await loaded(page)), `${size}: snow should not load ${why}`);
+      await page.context().close();
+    }
+    const page = await open(browser, size, "/", { date: winter });
+    check(!(await loaded(page)), `${size}: snow should wait for the visitor's first action`);
+    await nudge(page);
+    const state = () => page.evaluate(() => document.querySelector("#nsa .hero").nexusSnow.state());
+    const depth = async () => Math.max(...(await state()).depth.map((l) => l.max));
+    const button = (name) => page.locator(".snowbar button", { hasText: name });
+    await page.waitForTimeout(16000);
+    check((await depth()) > 0.5, `${size}: snow should settle`);
+    await shoot(page, `${size}-snow`);
+    const url = page.url(), at = size === "phone" ? [195, 250] : [660, 150];
+    await (size === "phone" ? page.touchscreen.tap(...at) : page.mouse.click(...at));
+    check((await state()).balls === 1, `${size}: a click on the hero should throw a snowball`);
+    check(page.url() === url, `${size}: a snowball should not follow a link`);
+    await button("Pause").focus();
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(100);
+    check(!(await state()).running, `${size}: Pause should stop the snow`);
+    await press(button("Clear"), size);
+    check((await depth()) === 0, `${size}: Clear should remove every pile`);
+    await press(button("Play"), size);
+    check((await state()).running, `${size}: Play should start the snow again`);
+    await press(page.locator("#nsa .hero .ctas .btn").first(), size);
+    await page.waitForURL("**/get-started");
+    await page.goto(BASE + "/");
+    await nudge(page);
+    await press(button("Turn off"), size);
+    check((await page.locator(".snow, .snowbar").count()) === 0, `${size}: Turn off should remove the snow`);
+    await page.reload();
+    await nudge(page);
+    check(!(await loaded(page)), `${size}: Turn off should last for the visit`);
     await page.context().close();
   },
   async "Menu"(browser, size) {

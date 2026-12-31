@@ -40,7 +40,18 @@ function shape(page, returnUrl) {
   const has = [["return", page.includes(new URL(returnUrl).pathname)], ["location", /location/i.test(page)],
     ["refresh", /http-equiv=["']?refresh/i.test(page)], ["form", /<form/i.test(page)], ["script", /<script/i.test(page)],
     ["empty", !page.trim()]].filter((x) => x[1]).map((x) => x[0]);
-  return "[" + has.join(",") + "]";
+  return "[" + has.join(",") + "]" + around(page, new URL(returnUrl).pathname);
+}
+
+// The code around each place the return address appears, to show how Zoho sends the browser back. Only
+// these code words and punctuation are kept and any other word becomes "x", so no visitor input is logged.
+function around(page, path) {
+  const known = /^(?:window|location|document|self|top|parent|opener|open|href|url|refresh|content|meta|http|https|equiv|assign|replace|navigate|setTimeout|function|return|returnURL|var|let|const|if|script|form|action|method|input|hidden|name|value|type|submit|a|target|_self|_top|_parent)$/i;
+  const out = [];
+  for (let i = page.indexOf(path); i >= 0 && out.length < 3; i = page.indexOf(path, i + path.length))
+    out.push((page.slice(Math.max(0, i - 90), i) + "@" + page.slice(i + path.length, i + path.length + 20))
+      .replace(/[^\s\x21-\x7e]|:/g, " ").replace(/\w+/g, (w) => (known.test(w) ? w : "x")).replace(/\s+/g, " ").trim());
+  return out.map((o) => "{" + o + "}").join("");
 }
 
 // The part of a result that is safe to log: the start of an unexpected page could echo visitor input.
