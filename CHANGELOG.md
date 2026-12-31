@@ -2,6 +2,7 @@
 
 ## 2026-12-31
 
+- Home page: seasonal snow on the hero (#217), December 1 to January 31 by the visitor's own date. It settles on the risk summary, the two buttons and the strip below, can be swept aside, and takes snowballs. Pause, Clear and Turn off work by mouse, touch and keyboard. Nothing loads before the visitor's first action, with reduced motion set, or out of season. The switch and settings are in `site/js/home-motion-*.js`. `/trust` mentions the one saved choice.
 - Pricing: `/ai-consulting` and `/get-started` now publish hourly rates: $250 for ongoing work under a monthly plan, and $350 for one-off work, approved by the client before it starts.
 - Lead tracking: the `intake_lead_delivered` event now says whether the visitor's acknowledgment email was `sent`, failed (`error`) or could not be sent because `ZEPTO_TOKEN` is missing (`unconfigured`). Before, a missing token was silent. A test now covers Zoho's confirmation page with an escaped return address on this form.
 
