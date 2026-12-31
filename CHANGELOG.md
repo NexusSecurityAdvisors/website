@@ -2,6 +2,7 @@
 
 ## 2026-12-31
 
+- New page `/pricing`: ongoing support at $250 an hour, one-time assessments at $6,500 and quick consulting at $350 an hour, with the monthly math shown and cited 2026 market prices. Linked from `/services`, `/ai-consulting` and `/get-started`. "One-off work" is now "Quick consulting for a few hours", so it is not confused with fixed-price assessments.
 - Pricing: `/ai-consulting` and `/get-started` now publish hourly rates: $250 for ongoing work under a monthly plan, and $350 for one-off work, approved by the client before it starts.
 - Lead tracking: the `intake_lead_delivered` event now says whether the visitor's acknowledgment email was `sent`, failed (`error`) or could not be sent because `ZEPTO_TOKEN` is missing (`unconfigured`). Before, a missing token was silent. A test now covers Zoho's confirmation page with an escaped return address on this form.
 

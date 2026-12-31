@@ -5,6 +5,7 @@
 Key facts:
 - Serves clients across the United States; works alongside a client's IT team or managed service provider (MSP) rather than replacing them.
 - Engagements are a monthly fractional CISO retainer or fixed-fee projects (assessments, readiness sprints). A free 30-minute discovery call is the first step.
+- Prices: ongoing support $250 an hour (20 hours a month is $5,000; 40 is $10,000); AI Security Review or CMMC gap assessment (under 50 staff) $6,500 fixed each; quick consulting $350 an hour.
 - AI consulting starting prices: AI Readiness & Use-Case Sprint from $2,500; AI Governance Program from $5,000; Fractional AI Advisor from $1,500/month; Leadership AI Workshop from $995.
 - Prepares clients for assessments and audits; certifications and attestations are issued by independent third-party assessors and auditors.
 - Contact: info@nexussecurityadvisors.com or https://www.nexussecurityadvisors.com/get-started
@@ -19,6 +20,7 @@ Key facts:
 - [Security Posture Assessment](https://www.nexussecurityadvisors.com/cyber-readiness-assessment): Fixed-scope NIST CSF 2.0 posture assessment with a 5x5 risk-rated findings register, executive report (sample at https://www.nexussecurityadvisors.com/nexus-sample-posture-report.pdf) and 30/60/90-day roadmap; $5,500 for organizations under 50 staff, $9,500 for 50-200.
 - [Partner With Nexus](https://www.nexussecurityadvisors.com/partners): Referral, white-label and subcontracted cybersecurity advisory for MSPs and IT consulting firms, with client ownership and non-solicitation in writing.
 - [EU Cyber Resilience Act readiness](https://www.nexussecurityadvisors.com/cra-readiness): CRA applicability screening, product classification, Annex I gap analysis and reporting-clock readiness for U.S. manufacturers ahead of the December 11, 2027 deadline.
+- [Pricing](https://www.nexussecurityadvisors.com/pricing): Three ways to work with Nexus, with the math shown and cited 2026 market prices for comparison.
 - [Insurance-Readiness Sprint](https://www.nexussecurityadvisors.com/insurance-readiness-sprint): Fixed-scope review before a cyber insurance application or renewal: insurer questions checked against evidence and scan results, with a ranked fix list and a sample report.
 - [Guided sample report](https://www.nexussecurityadvisors.com/sample-report): A five-step walkthrough of a complete sample posture-assessment report (fictional client).
 - [Downtime cost calculator](https://www.nexussecurityadvisors.com/downtime-calculator): Estimate outage cost from your own figures, computed in the browser.
