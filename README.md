@@ -57,6 +57,7 @@ The 5-step intake no longer posts from the browser straight to Zoho. It sends JS
 - verifies Cloudflare Turnstile server-side (action `intake`, same widget and `TURNSTILE_SECRET` as the Readiness Check)
 - rate-limits per IP (5/hour) and per email (3/day) in the `RL` KV namespace, failing open if the binding is missing
 - posts the lead to Zoho Web-to-Lead. If Zoho does not clearly accept it, the request is kept in `RL` for 30 days (`lead:failed:intake:*`) and emailed to `LEAD_ALERT_TO` when `ZEPTO_TOKEN` is set. The visitor sees an error if Zoho failed outright (network, 4xx, 5xx) or no copy could be kept
+- when `ZEPTO_TOKEN` is set, emails the visitor a fixed acknowledgment and alerts `LEAD_ALERT_TO` to each accepted lead
 
 `/api/intake` is already in the WAF exception above. Local test: `npx wrangler pages dev site --kv RL --binding LEAD_SINK=off`.
 
