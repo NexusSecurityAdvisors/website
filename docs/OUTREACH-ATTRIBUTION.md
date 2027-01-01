@@ -1,6 +1,6 @@
 # Outreach campaign attribution
 
-Related: website #170. Use consistent campaign links so visits from outreach can be distinguished from direct traffic. This convention describes the current implementation; it does not establish that a production lead has reached Zoho or HubSpot.
+Related: website #170. Use consistent campaign links so visits from outreach can be distinguished from direct traffic. This convention describes the current implementation; what has been confirmed in production is under Verification below.
 
 ## Link convention
 
@@ -34,13 +34,21 @@ PostHog records `utm_source`, `utm_medium`, `utm_campaign` and `utm_content` on 
 
 **Email link scanners.** Email security gateways often open the links in a message, so a campaign can show visits the moment it is sent, whether or not anyone read it. The insight excludes their signature (see [READINESS-FUNNEL.md](READINESS-FUNNEL.md)). Do not read raw page views, or a visit within seconds of sending, as interest from a recipient. Starts and completed checks are the signal to follow up on.
 
-## Verification checklist
+## Verification
 
-- [ ] Open a campaign URL in a clean test browser with internal traffic tagged; confirm the expected first/latest values where storage is permitted.
-- [ ] Navigate to `/get-started` and inspect the request payload: `LEADCF3=outreach`, `LEADCF4=email`, `LEADCF5=dib-dec26`.
-- [ ] (Intake mapping confirmed 2026-12-24: a Nov 17 website inquiry has UTM Source and Medium filled in Zoho. A tagged campaign link and the Readiness Check path are still to be confirmed.) With an approved test lead, verify the fields in Zoho and the downstream HubSpot mapping. Identify it as a test and follow the normal test-data cleanup process.
-- [ ] Check a returning direct visit preserves first touch; a different campaign updates latest touch. Check Europe, opt-out/GPC, blocked storage, and direct-to-intake behavior separately.
-- [x] In PostHog, save readiness page visits broken down by campaign (saved 2026-12-24). It excludes internal visits, so a test visit tagged `?internal=1` will not show there.
-- [ ] Record evidence in #170. Keep the ticket open until the production acceptance criteria are met.
+Checked on the live site with marked test leads:
+
+| Date | Path | Link tags | Zoho lead | PostHog |
+|---|---|---|---|---|
+| 2026-12-31 | `/get-started` | `outreach` / `email` / `test-dec26` | UTM Source, Medium and Campaign filled; Lead Source "Website Inquiry Form" | Visit recorded under the campaign, with `utm_content` |
+| 2027-01-01 | `/readiness-check` | `outreach` / `email` / `test-jan27` | The same three fields filled, plus Lead Source "Lead Magnet Download", framework and company size | `readiness_check_answered`, `readiness_check_completed` and `readiness_lead_delivered`, all under the campaign |
+
+- [x] Intake and Readiness Check both fill the three UTM fields in Zoho.
+- [x] PostHog insight for Readiness Check visits by campaign saved (2026-12-24). It excludes internal visits, so a test visit tagged `?internal=1` will not show there.
+- [ ] Not tested by hand: a returning direct visit keeps first touch, a different campaign updates latest touch, and behavior in Europe, with opt-out or GPC, and with storage blocked.
+
+**HubSpot receives none of this.** On 2027-01-01 no contact had been created there since 2026-11-05, and none of the website leads above had arrived. Zoho CRM is the record for website leads. Do not report on outreach from HubSpot.
+
+Test leads are named TEST in Zoho. Delete them there after each check.
 
 Follow-up for `utm_content`: agree on a non-personal identifier convention and a destination field, update both browser persistence and intake mapping, then verify server allowlisting and CRM delivery. Merely adding it to a link is not an end-to-end implementation.
