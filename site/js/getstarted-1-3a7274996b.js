@@ -43,6 +43,11 @@
  function gsTsFail(){if(gsTsWait)ok.textContent='Retrying the security check…';}
  function gsTsExpired(){if(gsTsWait)return;gsTsReset();}
  window.gsTsReady=gsTsMount;
+ // Added once the page has loaded, so the third-party script never delays it. If it fails to load, the next Send click tries again.
+ var gsTsTag=null;
+ function gsTsLoad(){if(gsTsTag||window.turnstile)return;gsTsTag=document.createElement('script');gsTsTag.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=gsTsReady';
+  gsTsTag.onerror=function(){gsTsTag=null;if(!gsTsWait)return;gsEv('intake_blocked',{reason:'turnstile',detail:'not_loaded'});gsTsRelease('The security check did not load.'+GS_TS_HELP);};document.head.appendChild(gsTsTag);}
+ window.addEventListener('load',function(){later(gsTsLoad);});
  function split(n){n=(n||'').trim().replace(/\s+/g,' ');var p=n.split(' ');if(p.length<2)return {f:'',l:n};var P=/^(de|da|di|do|dos|das|del|della|der|den|du|la|le|van|von|bin|ibn|al|el|st\.?|mac|mc|ten|ter)$/i,k=p.length-1;while(k>1&&P.test(p[k-1]))k--;return {f:p.slice(0,k).join(' '),l:p.slice(k).join(' ')};}
  function clip(v,m){v=String(v||'');return v.length>m?v.slice(0,m):v;}
  function neut(v){v=String(v||'').trim();return /^[=+\-@\t\r]/.test(v)?"'"+v:v;}
@@ -65,8 +70,7 @@ document.getElementById('b-send').addEventListener('click',function(){
     .catch(function(d){if(!sf)gsEv('intake_send_failed',{status:0,error:'network'});gsTsReset();btn.disabled=false;btn.textContent='Send my request →';ok.textContent='';err.textContent=(d&&d.message)||'We couldn’t send your request. Please try again, or email info@nexussecurityadvisors.com.';});}
    var tok=gsTsToken();if(tok){go(tok);return;}
    // No token yet: the check is still running, retrying, or its script has not loaded. Wait instead of erroring.
-   if(!window.turnstile){gsEv('intake_blocked',{reason:'turnstile',detail:'not_loaded'});err.textContent='The security check did not load. Please refresh the page'+GS_TS_HELP.replace(' Please try again in a moment,',',');return;}
-   gsTsMount();gsTsWait={btn:btn,go:go};btn.disabled=true;btn.textContent='Checking…';ok.textContent='Running a quick security check…';
+   gsTsWait={btn:btn,go:go};gsTsLoad();gsTsMount();btn.disabled=true;btn.textContent='Checking…';ok.textContent='Running a quick security check…';
    gsTsTimer=setTimeout(function(){gsEv('intake_blocked',{reason:'turnstile',detail:'timeout'});gsTsRelease('The security check is taking longer than usual.'+GS_TS_HELP);},20000);});
  var pend=null;try{pend=sessionStorage.getItem('nsa-intake-pending')}catch(e){}
  window.addEventListener('pageshow',function(e){if(e.persisted){var bs=document.getElementById('b-send');bs.disabled=false;bs.textContent='Send my request →';}});

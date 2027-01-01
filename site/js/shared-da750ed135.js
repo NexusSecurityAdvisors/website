@@ -20,10 +20,10 @@
   function later(f){requestAnimationFrame(function(){setTimeout(f,0);});} // after first paint, so reading sizes forces no layout
   // scroll progress, back-to-top, approach line
   var prog=root.querySelector('.prog'),top=root.querySelector('.totop'),steps=root.querySelector('.steps');
-  function onScroll(){var d=document.documentElement,max=d.scrollHeight-d.clientHeight,y=window.pageYOffset||d.scrollTop;
+  function onScroll(){var d=document.documentElement,y=window.pageYOffset||d.scrollTop,max=prog?d.scrollHeight-d.clientHeight:0,r=steps&&steps.getBoundingClientRect(),vh=window.innerHeight; // read first, then write
     if(prog)prog.style.width=(max>0?y/max*100:0)+'%';if(top)top.classList.toggle('on',y>700);
-    if(steps){var r=steps.getBoundingClientRect(),vh=window.innerHeight,p=Math.max(0,Math.min(1,(vh*0.85-r.top)/(r.height+vh*0.35)));steps.style.setProperty('--p',(p*100).toFixed(1)+'%');}}
-  window.addEventListener('scroll',onScroll,{passive:true});later(onScroll);
+    if(r)steps.style.setProperty('--p',(Math.max(0,Math.min(1,(vh*0.85-r.top)/(r.height+vh*0.35)))*100).toFixed(1)+'%');}
+  window.addEventListener('scroll',onScroll,{passive:true});if(steps)later(onScroll); // elsewhere nothing shows until the page scrolls
   // spotlight follow
   root.addEventListener('pointermove',function(e){var t=e.target.closest&&e.target.closest('.spot');if(!t)return;var r=t.getBoundingClientRect();t.style.setProperty('--mx',(e.clientX-r.left)+'px');t.style.setProperty('--my',(e.clientY-r.top)+'px');});
   // risk matrix

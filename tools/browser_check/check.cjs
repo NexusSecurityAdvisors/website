@@ -210,6 +210,21 @@ const behaviors = {
     check((await page.locator("#f-company").inputValue()) === "Draft test", `${size}: form draft should survive a reload`);
     await page.context().close();
   },
+  async "Request form recovers when the security check fails to load"(browser, size) {
+    const page = await open(browser, size, "/get-started"); // open() cuts off Turnstile, so its first load fails
+    const sent = [];
+    await page.route("**/turnstile/v0/api.js*", (route) => route.fulfill({
+      contentType: "text/javascript", headers: { "cross-origin-resource-policy": "cross-origin" },
+      body: `window.turnstile = { render: (el, o) => { setTimeout(o.callback, 100, "test"); return 1; }, getResponse: () => "", reset() {} }; gsTsReady();`,
+    }));
+    await page.route("**/api/intake", (route) => { sent.push(route.request().postDataJSON()["cf-turnstile-response"]); return route.fulfill({ json: { ok: true } }); });
+    for (const [id, value] of [["name", "Pat Example"], ["email", "pat@example.com"], ["company", "Example Co"], ["goal", "Test"]]) await page.locator(`#f-${id}`).fill(value);
+    await page.locator("#f-consent").check();
+    await page.locator("#b-send").click();
+    await page.waitForTimeout(1500);
+    check(sent.length === 1 && sent[0] === "test", `${size}: Send should reload the security check, then submit once`);
+    await page.context().close();
+  },
 };
 
 (async () => {
