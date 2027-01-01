@@ -1,5 +1,10 @@
 # Changelog
 
+## 2027-01-01
+
+- `/get-started`: the security check loads once the page has loaded instead of competing with the first paint, which had cut its mobile PageSpeed score to 87. If it fails to load, pressing Send tries again instead of asking the visitor to refresh. A browser check covers this.
+- All pages: the shared script no longer measures the page on load unless the page has a steps section, which removes a forced reflow (#131).
+
 ## 2026-12-31
 
 - New page `/pricing`: ongoing support at $250 an hour, one-time assessments at $6,500 and quick consulting at $350 an hour, with the monthly math shown and cited 2026 market prices. Linked from `/services`, `/ai-consulting` and `/get-started`. "One-off work" is now "Quick consulting for a few hours", so it is not confused with fixed-price assessments.
