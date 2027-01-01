@@ -86,6 +86,24 @@ for (const [name, body] of [
   });
 }
 
+const attributePage = (url, action = "redirect-self") => `<html><body data-form-action="${action}" data-form-redirect-url="${url}"><script src="/x.js"></script></body></html>`;
+test("return address in the attribute Zoho's script redirects to counts as accepted", async () => {
+  const r = await run({ status: 200, body: attributePage(RET + "?submitted=1") });
+  assert.strictEqual(r.ph[0].event, "readiness_lead_delivered");
+});
+
+for (const [name, body] of [
+  ["another host", attributePage("https://www.nexussecurityadvisors.com.evil.example/readiness-check")],
+  ["another page of this site", attributePage("https://www.nexussecurityadvisors.com/contact")],
+  ["another action", attributePage(RET, "show-error")],
+  ["escaped visitor text", `<p>data-form-action=&quot;redirect-self&quot; data-form-redirect-url=&quot;${RET}&quot;</p><script>1</script>`],
+]) {
+  test(`attribute page with ${name} is not accepted`, async () => {
+    const r = await run({ status: 200, body });
+    assert.strictEqual(r.ph[0].event, "readiness_lead_failed");
+  });
+}
+
 test("an unrecognized page is logged by its shape only, never its text", async () => {
   const r = await run({ status: 200, body: `<form>Pat Example</form><a href="${RET}">back</a><script>1</script>` });
   const detail = r.ph[0].properties.zoho_detail;
