@@ -106,3 +106,46 @@ test("analytics relay: events need this site's Origin", async () => {
     assert.equal(r.calls.length, 0);
   }
 });
+
+// Runs the shipped attribution code for one page visit and returns what it kept (#170).
+function visit(store, url, { referrer = "", eu = false, off = false, now = Date.now() } = {}) {
+  const t = read("analytics");
+  const from = t.indexOf(";(function(){try{\n var K='nsa_attr';"), to = t.indexOf("// Lead-funnel clicks");
+  assert.ok(from > 0 && to > from, "attribution code found");
+  class Clock extends Date { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return now; } }
+  const { search, pathname } = new URL(url, "https://www.nexussecurityadvisors.com");
+  new Function("window", "localStorage", "document", "location", "Date", "NSA_EU", "NSA_OFF", t.slice(from, to))(
+    { localStorage: store }, store, { referrer }, { search, pathname }, Clock, eu, off);
+  try { return JSON.parse(store.getItem("nsa_attr")); } catch { return null; }
+}
+const memory = (m = new Map()) => ({ getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) });
+const TAGGED = "/readiness-check?utm_source=outreach&utm_medium=email&utm_campaign=dib-dec26";
+
+test("attribution: first touch survives a direct return and a second campaign; latest touch follows the campaign", () => {
+  const store = memory();
+  visit(store, TAGGED);
+  let kept = visit(store, "/get-started");
+  assert.deepEqual([kept.first.src, kept.first.med, kept.first.cmp, kept.last.cmp], ["outreach", "email", "dib-dec26", "dib-dec26"]);
+  kept = visit(store, "/?utm_source=outreach&utm_medium=email&utm_campaign=dib-jan27");
+  assert.deepEqual([kept.first.cmp, kept.last.cmp], ["dib-dec26", "dib-jan27"]);
+});
+
+test("attribution: a record older than 90 days is replaced", () => {
+  const store = memory(), day = 864e5, start = Date.now();
+  visit(store, TAGGED, { now: start });
+  assert.equal(visit(store, "/", { now: start + 89 * day }).first.cmp, "dib-dec26");
+  assert.equal(visit(store, "/", { now: start + (89 + 91) * day }).first.src, "(direct)");
+});
+
+test("attribution: nothing is kept in Europe or with analytics off, and an earlier record is cleared", () => {
+  for (const mode of [{ eu: true }, { off: true }]) {
+    const store = memory();
+    visit(store, TAGGED);
+    assert.equal(visit(store, TAGGED, mode), null);
+  }
+});
+
+test("attribution: blocked storage does not break the page", () => {
+  const blocked = () => { throw new Error("SecurityError"); };
+  assert.equal(visit({ getItem: blocked, setItem: blocked, removeItem: blocked }, TAGGED), null);
+});

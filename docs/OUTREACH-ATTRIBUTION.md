@@ -45,7 +45,7 @@ Checked on the live site with marked test leads:
 
 - [x] Intake and Readiness Check both fill the three UTM fields in Zoho.
 - [x] PostHog insight for Readiness Check visits by campaign saved (2026-12-24). It excludes internal visits, so a test visit tagged `?internal=1` will not show there.
-- [ ] Not tested by hand: a returning direct visit keeps first touch, a different campaign updates latest touch, and behavior in Europe, with opt-out or GPC, and with storage blocked.
+- [x] Automated tests in `tools/tests/site-tools.test.cjs`: a direct return keeps first touch, a new campaign updates only latest touch, records expire after 90 days, nothing is kept in Europe or with analytics off (opt-out, GPC or Do Not Track), and blocked storage does not break the page.
 
 **HubSpot receives none of this.** On 2027-01-01 no contact had been created there since 2026-11-05, and none of the website leads above had arrived. Zoho CRM is the record for website leads. Do not report on outreach from HubSpot.
 
